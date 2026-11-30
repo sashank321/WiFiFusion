@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://github.com/sashank321/WiFiFusion/blob/main/docs/sitemap.xml
