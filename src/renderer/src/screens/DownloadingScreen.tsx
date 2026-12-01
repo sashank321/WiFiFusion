@@ -1,3 +1,4 @@
+import { APP_NAME } from '@shared/branding'
 import { SPEED_HISTORY_SECONDS, type DownloadState } from '@shared/types'
 import { AlertTriangle, Folder } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
@@ -192,12 +193,12 @@ export const DownloadingScreen = memo(function DownloadingScreen({
   useEffect(() => {
     if (isPaused) {
       const label = isQueued ? 'Queued' : 'Paused'
-      document.title = knownSize ? `WiFiAnalyzer — ${label} (${percent}%)` : `WiFiAnalyzer — ${label}`
+      document.title = knownSize ? `${APP_NAME} — ${label} (${percent}%)` : `${APP_NAME} — ${label}`
     } else {
-      document.title = knownSize ? `WiFiAnalyzer — ${percent}%` : 'WiFiAnalyzer — downloading'
+      document.title = knownSize ? `${APP_NAME} — ${percent}%` : `${APP_NAME} — downloading`
     }
     return () => {
-      document.title = 'WiFiAnalyzer'
+      document.title = APP_NAME
     }
   }, [percent, knownSize, isPaused, isQueued])
 
@@ -457,7 +458,8 @@ export const DownloadingScreen = memo(function DownloadingScreen({
                     <TooltipContent>
                       The news server doesn’t have{' '}
                       {missingArticles === 1 ? 'this article' : 'these articles'}. Once the download
-                      is done, WiFiAnalyzer repairs its files with their .par2 files, if par2 is installed.
+                      is done, the app repairs its files with their .par2 files, if par2 is
+                      installed.
                     </TooltipContent>
                   </Tooltip>
                 </>
