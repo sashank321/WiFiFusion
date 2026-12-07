@@ -21,12 +21,10 @@ export function DownloadFilterMenu({
   const label = DOWNLOAD_FILTERS.find((filter) => filter.value === value)!.label
   return (
     <Menu.Root>
-      <h1>
-        <Menu.Trigger className="flex h-8 items-center gap-2 rounded-lg px-2.5 font-sans text-[14px] leading-none font-semibold whitespace-nowrap outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
-          {label}
-          <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
-        </Menu.Trigger>
-      </h1>
+      <Menu.Trigger className="flex h-8 items-center gap-2 rounded-lg px-2.5 font-sans text-[14px] leading-none font-semibold whitespace-nowrap outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
+        {label}
+        <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
+      </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner align="start" sideOffset={8} className="isolate z-50">
           <Menu.Popup className="w-52 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none">
