@@ -1,0 +1,302 @@
+.fdbt-downloads {
+  padding: 16px clamp(14px, 2.6vw, 29px) 22px;
+}
+
+.fdbt-hero {
+  --hero-ink: #252638;
+  --hero-muted: #44475b;
+  --hero-paper: #f7f1e9;
+  --hero-violet: #7049de;
+  --hero-blue: #3d70c4;
+  --hero-base: #172445;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 34%);
+  align-items: end;
+  gap: clamp(18px, 4vw, 46px);
+  margin-bottom: 16px;
+  padding: clamp(42px, 5.5vw, 66px) clamp(20px, 4vw, 46px) 29px;
+  border: 1px solid color-mix(in srgb, var(--hero-blue), var(--border) 52%);
+  border-radius: 19px;
+  color: var(--hero-ink);
+  background: var(--hero-base);
+}
+
+.fdbt-hero::before,
+.fdbt-hero::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+}
+
+.fdbt-hero::before {
+  z-index: -2;
+  inset: -23% -17%;
+  background:
+    radial-gradient(ellipse at 18% 18%, var(--hero-violet), transparent 55%),
+    radial-gradient(ellipse at 79% 31%, var(--hero-blue), transparent 46%), var(--hero-base);
+  animation: fdbt-gradient-drift 19s ease-in-out infinite alternate;
+}
+
+.fdbt-hero::after {
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 5% 100%,
+      var(--hero-paper) 12%,
+      color-mix(in srgb, var(--hero-paper) 76%, transparent) 37%,
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      transparent 6%,
+      color-mix(in srgb, var(--hero-paper) 14%, transparent) 24%,
+      color-mix(in srgb, var(--hero-paper) 66%, transparent) 56%,
+      var(--hero-paper) 100%
+    );
+}
+
+@keyframes fdbt-gradient-drift {
+  0% {
+    transform: translate3d(-6%, -3%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(0, 3%, 0) scale(1.09);
+  }
+  100% {
+    transform: translate3d(7%, -1%, 0) scale(1.03);
+  }
+}
+
+.fdbt-hero-label {
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hero-muted);
+}
+
+.fdbt-hero h1 {
+  font-size: clamp(38px, 5.7vw, 66px);
+  font-weight: 550;
+  line-height: 1.01;
+  letter-spacing: -0.065em;
+}
+
+.fdbt-hero h1 em {
+  display: block;
+  color: var(--hero-ink);
+  font-weight: 500;
+}
+
+.fdbt-hero-description {
+  margin-top: 15px;
+  color: var(--hero-muted);
+  font-size: 13px;
+}
+
+.fdbt-link-form {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--hero-ink) 20%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--hero-paper) 91%, transparent);
+  box-shadow: 0 8px 20px #10182e17;
+}
+
+.fdbt-link-form label {
+  padding-inline: 2px;
+  color: var(--hero-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fdbt-link-field {
+  min-height: 36px;
+  background: var(--input-bg);
+}
+
+.fdbt-download-button {
+  flex: none;
+  height: 42px;
+  gap: 11px;
+  padding-inline: 17px;
+  width: 100%;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+.fdbt-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(266px, 31%);
+  align-items: start;
+  gap: 14px;
+}
+
+.fdbt-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--bg-secondary);
+}
+
+.fdbt-panel-heading {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 15px;
+}
+
+.fdbt-panel-heading h2 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.fdbt-toolbar {
+  border-block: 1px solid var(--border-subtle);
+}
+
+.fdbt-history {
+  min-height: 198px;
+}
+
+.fdbt-rate {
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-inline: 14px;
+  padding: 10px 13px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--border));
+  border-radius: 10px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--color-accent) 9%, var(--bg)) 0%,
+    var(--bg) 88%
+  );
+}
+
+.fdbt-rate p {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.fdbt-rate strong {
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fdbt-rate svg {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.fdbt-adapters {
+  display: grid;
+  gap: 0;
+  margin: 7px 14px 10px;
+}
+
+.fdbt-adapter {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding-block: 9px;
+}
+
+.fdbt-adapter + .fdbt-adapter {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.fdbt-adapter-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.fdbt-adapter-copy {
+  display: grid;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fdbt-adapter-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fdbt-adapter-copy small,
+.fdbt-adapter-rate,
+.fdbt-adapter-empty {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.fdbt-adapter-rate {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fdbt-adapter-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 15px;
+}
+
+.fdbt-empty-icon {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  margin-bottom: 5px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 20%, var(--border));
+  border-radius: 12px;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--bg-secondary));
+}
+
+@media (prefers-color-scheme: dark) {
+  .fdbt-hero {
+    --hero-ink: #f6f0ff;
+    --hero-muted: #d4d5e6;
+    --hero-paper: #000000;
+    --hero-violet: #5d42ac;
+    --hero-blue: #315ba5;
+    --hero-base: #152342;
+  }
+}
+
+@media (max-width: 800px) {
+  .fdbt-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fdbt-hero::before {
+    animation: none;
+  }
+}
+
+.fdbt-connections .fdbt-panel-heading button [aria-hidden='true'] {
+  display: none;
+}
