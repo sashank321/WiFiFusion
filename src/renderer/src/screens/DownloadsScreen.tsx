@@ -1,5 +1,5 @@
 import type { DownloadState, FinishedDownload } from '@shared/types'
-import { ChevronRight, Plus, Search, Send, X } from 'lucide-react'
+import { ChevronRight, Download, Inbox, Link2, Search, Send, WifiOff, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadContextMenu } from '../components/DownloadContextMenu'
@@ -7,12 +7,11 @@ import { useDownloadActions, useDownloadActionsState } from '../components/downl
 import { ACTION_META, toolbarLabel } from '../components/downloadActionMeta'
 import { MoreActionsMenu } from '../components/MoreActionsMenu'
 import { DownloadFilterMenu } from '../components/DownloadFilterMenu'
-import { CombineDiagram } from '../components/CombineDiagram'
 import { ScheduleIndicator } from '../components/ScheduleIndicator'
 import { networkStatusText } from '../components/NetworkRow'
 import { scheduleMessage, scheduleWindow } from '@shared/downloadSchedule'
 import { matchesSearch, searchTokens } from '@shared/downloadSearch'
-import { NetworksMenu } from '../components/NetworksMenu'
+import { ConnectionActivity } from '../components/ConnectionActivity'
 import { TorrentBadge } from '../components/TorrentBadge'
 import { UsenetBadge } from '../components/UsenetBadge'
 import { Button } from '../components/ui/button'
@@ -38,6 +37,7 @@ import {
   wantedBytes
 } from '../utils/format'
 import { useFormatSpeed } from '../hooks/useFormatSpeed'
+import './downloads.css'
 import {
   availableActions,
   isFinished,
@@ -105,6 +105,7 @@ export function DownloadsScreen(): React.JSX.Element {
   const { perform, askClearFinished } = useDownloadActions()
   const { busy } = useDownloadActionsState()
   const [searchQuery, setSearchQuery] = useState('')
+  const [fileUrl, setFileUrl] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const isMac = window.wifianalyzer.platform === 'darwin'
   const tokens = useMemo(() => searchTokens(searchQuery), [searchQuery])
@@ -216,245 +217,277 @@ export function DownloadsScreen(): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full flex-col bg-background">
-      {chosen.length === 0 ? (
-        <div className="relative flex h-12 shrink-0 items-center gap-2 border-b-[0.5px] border-border px-3 sm:gap-3 sm:px-5">
-          <DownloadFilterMenu
-            value={filter}
-            counts={counts}
-            onChange={(next) => {
-              setFilter(next)
-              setSelected(new Set())
-            }}
-          />
-          {/* One group already says it in its header. */}
-          {allGroups.length > 1 && (
-            <div className="hidden font-mono text-[11.5px] leading-none whitespace-nowrap text-muted-foreground lg:block">
-              {summaryOf(downloads)}
-            </div>
-          )}
-          <div className="flex-1" />
-          <div className="relative w-44 shrink-0 sm:w-48 md:w-52 min-[900px]:absolute min-[900px]:left-1/2 min-[900px]:-translate-x-1/2 lg:w-60">
-            <InputGroup className="h-7 w-full border-border/70 bg-secondary/30">
-              <InputGroupAddon align="inline-start">
-                <Search className="size-3.5 text-muted-foreground" />
-              </InputGroupAddon>
-              <InputGroupInput
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') {
-                    event.preventDefault()
-                    if (searchQuery) {
-                      setSearchQuery('')
-                    } else {
-                      searchInputRef.current?.blur()
-                    }
-                  }
-                }}
-                placeholder="Search downloads"
-                className="h-7 text-xs placeholder:text-muted-foreground/70"
-                aria-label="Search downloads"
-              />
-              <InputGroupAddon align="inline-end">
-                {searchQuery ? (
-                  <InputGroupButton
-                    size="icon-xs"
-                    onClick={() => {
-                      setSearchQuery('')
-                      searchInputRef.current?.focus()
-                    }}
-                    aria-label="Clear search"
-                  >
-                    <X className="size-3" />
-                  </InputGroupButton>
-                ) : (
-                  <kbd className="hidden font-mono text-[10px] text-muted-foreground/60 select-none sm:inline-block">
-                    {isMac ? '⌘F' : 'Ctrl+F'}
-                  </kbd>
-                )}
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
-          <ScheduleIndicator onClick={openSchedule} />
-          <NetworksMenu
-            onOpenLimits={(page) => {
-              openSettings(page, false)
-            }}
-          />
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => openTelegram()}
-                  aria-label="Telegram"
-                  className="px-2.5"
-                >
-                  <Send className="size-3.5" />
-                  <span className="hidden lg:inline">Telegram</span>
-                </Button>
-              }
-            />
-            <TooltipContent>Telegram Saved Messages</TooltipContent>
-          </Tooltip>
-          <Button type="button" onClick={() => openNewDownload()}>
-            <Plus data-icon="inline-start" />
-            New download
-          </Button>
+    <main className="fdbt-downloads h-full overflow-y-auto bg-background">
+      <section className="fdbt-hero" aria-labelledby="fdbt-downloads-title">
+        <div>
+          <p className="fdbt-hero-label">FDBT download console</p>
+          <h1 id="fdbt-downloads-title">
+            One file. <em>Two connections.</em>
+          </h1>
+          <p className="fdbt-hero-description">
+            Download across Wi-Fi, Ethernet, and USB tethering.
+          </p>
         </div>
-      ) : (
-        <div
-          role="toolbar"
-          aria-label="Selected downloads"
-          aria-busy={busy}
-          className="flex h-12 shrink-0 items-center gap-3 border-b-[0.5px] border-border px-5"
+        <form
+          className="fdbt-link-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            openNewDownload(fileUrl.trim() || undefined)
+          }}
         >
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Deselect all"
-                  disabled={busy}
-                  onClick={() => setSelected(new Set())}
-                >
-                  <X />
-                </Button>
-              }
+          <label htmlFor="fdbt-file-url">File URL</label>
+          <InputGroup className="fdbt-link-field">
+            <InputGroupAddon align="inline-start">
+              <Link2 size={16} />
+            </InputGroupAddon>
+            <InputGroupInput
+              id="fdbt-file-url"
+              value={fileUrl}
+              onChange={(event) => setFileUrl(event.target.value)}
+              placeholder="https://…"
+              spellCheck={false}
             />
-            <TooltipContent>Deselect all</TooltipContent>
-          </Tooltip>
-          <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold">
-            {chosen.length} selected
-          </span>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy || chosen.length === items.length}
-            onClick={() => setSelected(new Set(items.map((item) => item.id)))}
-          >
-            Select all
+          </InputGroup>
+          <Button type="submit" className="fdbt-download-button">
+            <Download aria-hidden /> New download
           </Button>
-          <div className="flex-1" />
-          <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {toolbarButtons.map(({ id, targets }) => (
+        </form>
+      </section>
+      <div className="fdbt-workspace">
+        <section className="fdbt-panel fdbt-queue" aria-labelledby="fdbt-queue-title">
+          <header className="fdbt-panel-heading">
+            <h2 id="fdbt-queue-title">Downloads</h2>
+          </header>
+          {chosen.length === 0 ? (
+            <div className="fdbt-toolbar flex h-12 items-center gap-2 px-3">
+              <DownloadFilterMenu
+                value={filter}
+                counts={counts}
+                onChange={(next) => {
+                  setFilter(next)
+                  setSelected(new Set())
+                }}
+              />
+              {/* One group already says it in its header. */}
+              {allGroups.length > 1 && (
+                <div className="hidden font-mono text-[11.5px] leading-none whitespace-nowrap text-muted-foreground lg:block">
+                  {summaryOf(downloads)}
+                </div>
+              )}
+              <div className="flex-1" />
+              <div className="w-48 min-w-28 max-w-60 shrink sm:w-60">
+                <InputGroup className="h-8 w-full border-border bg-background">
+                  <InputGroupAddon align="inline-start">
+                    <Search className="size-3.5 text-muted-foreground" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        if (searchQuery) {
+                          setSearchQuery('')
+                        } else {
+                          searchInputRef.current?.blur()
+                        }
+                      }
+                    }}
+                    placeholder="Search downloads"
+                    className="h-7 text-xs placeholder:text-muted-foreground/70"
+                    aria-label="Search downloads"
+                  />
+                  <InputGroupAddon align="inline-end">
+                    {searchQuery ? (
+                      <InputGroupButton
+                        size="icon-xs"
+                        onClick={() => {
+                          setSearchQuery('')
+                          searchInputRef.current?.focus()
+                        }}
+                        aria-label="Clear search"
+                      >
+                        <X className="size-3" />
+                      </InputGroupButton>
+                    ) : (
+                      <kbd className="hidden font-mono text-[10px] text-muted-foreground/60 select-none sm:inline-block">
+                        {isMac ? '⌘F' : 'Ctrl+F'}
+                      </kbd>
+                    )}
+                  </InputGroupAddon>
+                </InputGroup>
+              </div>
+              <ScheduleIndicator onClick={openSchedule} />
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => openTelegram()}
+                      aria-label="Telegram"
+                      className="px-2.5"
+                    >
+                      <Send className="size-3.5" />
+                      <span className="hidden lg:inline">Telegram</span>
+                    </Button>
+                  }
+                />
+                <TooltipContent>Telegram Saved Messages</TooltipContent>
+              </Tooltip>
+            </div>
+          ) : (
+            <div
+              role="toolbar"
+              aria-label="Selected downloads"
+              aria-busy={busy}
+              className="fdbt-toolbar flex h-12 shrink-0 items-center gap-3 px-5"
+            >
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Deselect all"
+                      disabled={busy}
+                      onClick={() => setSelected(new Set())}
+                    >
+                      <X />
+                    </Button>
+                  }
+                />
+                <TooltipContent>Deselect all</TooltipContent>
+              </Tooltip>
+              <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold">
+                {chosen.length} selected
+              </span>
               <Button
-                key={id}
                 type="button"
                 size="sm"
-                variant={ACTION_META[id].destructive ? 'destructive' : 'secondary'}
-                disabled={busy}
-                onClick={() => void perform(id, targets)}
+                variant="ghost"
+                disabled={busy || chosen.length === items.length}
+                onClick={() => setSelected(new Set(items.map((item) => item.id)))}
               >
-                {toolbarLabel(id, targets.length)}
+                Select all
               </Button>
-            ))}
-            <MoreActionsMenu groups={moreActions} disabled={busy} />
-          </div>
-          <ScheduleIndicator onClick={openSchedule} />
-        </div>
-      )}
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-        {groups.length === 0 &&
-          (isSearching ? (
-            <div role="status" className="flex flex-col items-center gap-2 px-5 py-16 text-center">
-              <Search className="size-8 stroke-[1.5] text-muted-foreground opacity-40" />
-              <p className="text-[16px] font-semibold">
-                No downloads matching &ldquo;{searchQuery.trim()}&rdquo;
-              </p>
-              <Button type="button" variant="secondary" onClick={() => setSearchQuery('')}>
-                Clear search
-              </Button>
-            </div>
-          ) : filter === 'all' ? (
-            <EmptyState />
-          ) : (
-            <div role="status" className="flex flex-col items-center gap-2 px-5 py-16 text-center">
-              <p className="text-[16px] font-semibold">
-                {filter === 'progress'
-                  ? 'No downloads in progress'
-                  : filter === 'finished'
-                    ? 'No finished downloads'
-                    : 'No downloads need attention'}
-              </p>
-              <Button type="button" variant="secondary" onClick={() => setFilter('all')}>
-                Show all downloads
-              </Button>
-            </div>
-          ))}
-        {groups.map((group) => {
-          const ids = group.items.map((item) => item.id)
-          const all = ids.every((id) => selected.has(id))
-          const some = !all && ids.some((id) => selected.has(id))
-          return (
-            <section key={group.label} aria-label={group.label}>
-              <div className="flex items-center gap-3 border-b-[0.5px] border-border pt-5 pb-3">
-                <Checkbox
-                  aria-label={
-                    group.label === 'Needs attention'
-                      ? 'Select all downloads needing attention'
-                      : `Select all ${group.label.toLowerCase()} downloads`
-                  }
-                  checked={all}
-                  indeterminate={some}
-                  onCheckedChange={(on) => toggle(ids, on)}
-                />
-                <h2 className={groupLabelClass}>
-                  {group.label}
-                  <span className="ml-2.5 tracking-normal">{group.items.length}</span>
-                </h2>
-                <div className="flex-1" />
-                {group.label === 'Finished' && history.length > 0 && !isSearching && (
-                  <button
+              <div className="flex-1" />
+              <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {toolbarButtons.map(({ id, targets }) => (
+                  <Button
+                    key={id}
                     type="button"
-                    className="text-[12.5px] text-[var(--text-secondary)] hover:text-foreground"
-                    onClick={askClearFinished}
+                    size="sm"
+                    variant={ACTION_META[id].destructive ? 'destructive' : 'secondary'}
+                    disabled={busy}
+                    onClick={() => void perform(id, targets)}
                   >
-                    Clear finished list
-                  </button>
-                )}
+                    {toolbarLabel(id, targets.length)}
+                  </Button>
+                ))}
+                <MoreActionsMenu groups={moreActions} disabled={busy} />
               </div>
-              {group.items.map((item) => (
-                <ListedDownload
-                  key={item.id}
-                  item={item}
-                  now={now}
-                  selected={selected.has(item.id)}
-                  // Only a selected row's menu acts on the selection.
-                  chosen={selected.has(item.id) ? chosen : NOT_CHOSEN}
-                  networkVisual={
-                    isFinished(item) || item.status === 'completed' ? undefined : networkVisual
-                  }
-                  onSelect={selectRow}
-                  onOpen={openRow}
-                  onPerform={perform}
-                />
+              <ScheduleIndicator onClick={openSchedule} />
+            </div>
+          )}
+
+          <div className="fdbt-history px-5 pb-5">
+            {groups.length === 0 &&
+              (isSearching ? (
+                <div
+                  role="status"
+                  className="flex flex-col items-center gap-2 px-5 py-16 text-center"
+                >
+                  <Search className="size-8 stroke-[1.5] text-muted-foreground opacity-40" />
+                  <p className="text-[16px] font-semibold">
+                    No downloads matching &ldquo;{searchQuery.trim()}&rdquo;
+                  </p>
+                  <Button type="button" variant="secondary" onClick={() => setSearchQuery('')}>
+                    Clear search
+                  </Button>
+                </div>
+              ) : filter === 'all' ? (
+                <EmptyState />
+              ) : (
+                <div
+                  role="status"
+                  className="flex flex-col items-center gap-2 px-5 py-16 text-center"
+                >
+                  <p className="text-[16px] font-semibold">
+                    {filter === 'progress'
+                      ? 'No downloads in progress'
+                      : filter === 'finished'
+                        ? 'No finished downloads'
+                        : 'No downloads need attention'}
+                  </p>
+                  <Button type="button" variant="secondary" onClick={() => setFilter('all')}>
+                    Show all downloads
+                  </Button>
+                </div>
               ))}
-            </section>
-          )
-        })}
+            {groups.map((group) => {
+              const ids = group.items.map((item) => item.id)
+              const all = ids.every((id) => selected.has(id))
+              const some = !all && ids.some((id) => selected.has(id))
+              return (
+                <section key={group.label} aria-label={group.label}>
+                  <div className="flex items-center gap-3 border-b-[0.5px] border-border pt-5 pb-3">
+                    <Checkbox
+                      aria-label={
+                        group.label === 'Needs attention'
+                          ? 'Select all downloads needing attention'
+                          : `Select all ${group.label.toLowerCase()} downloads`
+                      }
+                      checked={all}
+                      indeterminate={some}
+                      onCheckedChange={(on) => toggle(ids, on)}
+                    />
+                    <h2 className={groupLabelClass}>
+                      {group.label}
+                      <span className="ml-2.5 tracking-normal">{group.items.length}</span>
+                    </h2>
+                    <div className="flex-1" />
+                    {group.label === 'Finished' && history.length > 0 && !isSearching && (
+                      <button
+                        type="button"
+                        className="text-[12.5px] text-[var(--text-secondary)] hover:text-foreground"
+                        onClick={askClearFinished}
+                      >
+                        Clear finished list
+                      </button>
+                    )}
+                  </div>
+                  {group.items.map((item) => (
+                    <ListedDownload
+                      key={item.id}
+                      item={item}
+                      now={now}
+                      selected={selected.has(item.id)}
+                      // Only a selected row's menu acts on the selection.
+                      chosen={selected.has(item.id) ? chosen : NOT_CHOSEN}
+                      networkVisual={
+                        isFinished(item) || item.status === 'completed' ? undefined : networkVisual
+                      }
+                      onSelect={selectRow}
+                      onOpen={openRow}
+                      onPerform={perform}
+                    />
+                  ))}
+                </section>
+              )
+            })}
+          </div>
+        </section>
+        <ConnectionActivity />
       </div>
-    </div>
+    </main>
   )
 }
 
-// Colors are irrelevant here — the diagram is rendered `muted`, which overrides them all to
-// var(--icon-muted) — these are just three placeholder rows to draw the illustration with.
-const PLACEHOLDER_NETWORKS = [
-  { solid: 'var(--icon-muted)', label: 'Wi-Fi' },
-  { solid: 'var(--icon-muted)', label: 'USB' },
-  { solid: 'var(--icon-muted)', label: 'Ethernet' }
-]
 const PASTE_SHORTCUT = window.wifianalyzer.platform === 'darwin' ? '⌘V' : 'Ctrl+V'
-const NEW_SHORTCUT = window.wifianalyzer.platform === 'darwin' ? '⌘N' : 'Ctrl+N'
 
 /** Nothing listed yet: how to start one — or, with no network connected, how to get one. */
 function EmptyState(): React.JSX.Element {
@@ -462,18 +495,16 @@ function EmptyState(): React.JSX.Element {
     (store) => store.interfacesStatus === 'ready' && store.interfaces.length === 0
   )
   const loadInterfaces = useAppStore((store) => store.loadInterfaces)
-  const openNewDownload = useAppStore((store) => store.openNewDownload)
-  const openTelegram = useAppStore((store) => store.openTelegram)
-
   return (
-    <div className="flex flex-col items-center gap-4 px-5 pt-16 pb-10 text-center">
-      <CombineDiagram networks={PLACEHOLDER_NETWORKS} muted />
+    <div className="flex min-h-full flex-col items-center justify-center gap-2 px-5 py-8 text-center">
+      <span className="fdbt-empty-icon" aria-hidden="true">
+        {noNetworks ? <WifiOff className="size-5" /> : <Inbox className="size-5" />}
+      </span>
       {noNetworks ? (
         <>
-          <div className="font-sans text-[16px] leading-[1.2] font-bold">No networks connected</div>
+          <h2 className="font-sans text-[16px] leading-[1.2] font-bold">No networks connected</h2>
           <div className="max-w-[380px] text-[12.5px] leading-[1.6] text-[var(--text-secondary)]">
-            WiFiAnalyzer needs at least one active network. Join a Wi-Fi network, plug in Ethernet, or
-            connect your phone using USB tethering.
+            Join a Wi-Fi network, plug in Ethernet, or connect your phone using USB tethering.
           </div>
           <div className="mt-1 flex gap-2">
             <Button type="button" variant="secondary" onClick={() => loadInterfaces()}>
@@ -490,20 +521,9 @@ function EmptyState(): React.JSX.Element {
         </>
       ) : (
         <>
-          <div className="font-sans text-[16px] leading-[1.2] font-bold">No downloads yet</div>
+          <h2 className="font-sans text-[16px] leading-[1.2] font-bold">No downloads yet</h2>
           <div className="max-w-[380px] text-[12.5px] leading-[1.6] text-[var(--text-secondary)]">
             Paste a link ({PASTE_SHORTCUT}) or drop a .torrent or .nzb anywhere in this window.
-          </div>
-          <div className="mt-1 flex gap-2">
-            <Button type="button" variant="secondary" onClick={() => openTelegram()}>
-              <Send data-icon="inline-start" />
-              Telegram
-            </Button>
-            <Button type="button" onClick={() => openNewDownload()}>
-              <Plus data-icon="inline-start" />
-              New download
-              <span className="ml-1 font-mono text-[11px] opacity-70">{NEW_SHORTCUT}</span>
-            </Button>
           </div>
         </>
       )}

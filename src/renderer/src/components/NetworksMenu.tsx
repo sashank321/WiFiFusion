@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, CircleOff } from 'lucide-react'
+import { ChevronDown, ChevronRight, CircleOff, Network } from 'lucide-react'
 import { useState } from 'react'
 import { useNetworkUsage } from '../hooks/useNetworks'
 import { useNetworkVisuals } from '../hooks/useNetworkVisuals'
@@ -14,32 +14,27 @@ import { TruncatedText } from './TruncatedText'
  * name for it, the limits set on it), on the right what it's doing (its speed). Which
  * networks a download uses is picked in New download, which remembers the last pick. */
 export function NetworksMenu({
-  onOpenLimits
+  onOpenLimits,
+  speeds
 }: {
   /** Opens Speed & data limits on that network's page, or General for null. */
   onOpenLimits: (page: string | null) => void
+  speeds: ReadonlyMap<string, number>
 }): React.JSX.Element {
   const formatSpeed = useFormatSpeed()
   const formatSpeedLimit = useFormatSpeedLimit()
   const interfaces = useAppStore((store) => store.interfaces)
+  const interfacesStatus = useAppStore((store) => store.interfacesStatus)
   const preferences = useAppStore((store) => store.networkPreferences)
-  const downloads = useAppStore((store) => store.downloads)
   const networkVisual = useNetworkVisuals()
   const [open, setOpen] = useState(false)
   const usage = useNetworkUsage(open)
 
-  // Every running download's speed over each network, added up.
-  const speeds = new Map<string, number>()
-  for (const download of Object.values(downloads)) {
-    if (download.status !== 'downloading') continue
-    for (const network of download.networks) {
-      speeds.set(network.id, (speeds.get(network.id) ?? 0) + network.speedBytesPerSec)
-    }
-  }
-  const total = [...speeds.values()].reduce((sum, speed) => sum + speed, 0)
   const networkLabel =
     interfaces.length === 0
-      ? 'No network'
+      ? interfacesStatus === 'ready'
+        ? 'No network'
+        : 'Networks'
       : `${interfaces.length} ${interfaces.length === 1 ? 'network' : 'networks'}`
 
   return (
@@ -55,7 +50,11 @@ export function NetworksMenu({
         }
       >
         {interfaces.length === 0 ? (
-          <CircleOff className="size-3.5 text-[var(--color-danger)]" aria-hidden />
+          interfacesStatus === 'ready' ? (
+            <CircleOff className="size-3.5 text-[var(--color-danger)]" aria-hidden />
+          ) : (
+            <Network className="size-3.5 text-muted-foreground" aria-hidden />
+          )
         ) : (
           <span className="flex gap-1" aria-hidden>
             {interfaces.slice(0, 4).map((iface) => (
@@ -68,16 +67,9 @@ export function NetworksMenu({
           </span>
         )}
         {interfaces.length === 0 ? (
-          <span className="hidden text-[var(--color-danger)] md:inline">No network</span>
+          <span className="hidden min-[600px]:inline">{networkLabel}</span>
         ) : (
-          <>
-            <span className="hidden md:inline">{networkLabel}</span>
-            {total > 0 && (
-              <span className="hidden font-mono text-[11.5px] text-muted-foreground md:inline">
-                {formatSpeed(total)}
-              </span>
-            )}
-          </>
+          <span className="hidden min-[600px]:inline">{networkLabel}</span>
         )}
         <ChevronDown className="hidden size-3.5 text-muted-foreground md:block" />
       </PopoverTrigger>
