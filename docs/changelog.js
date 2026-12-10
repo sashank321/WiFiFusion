@@ -11,6 +11,26 @@
 
   root.WiFiAnalyzerChangelog = [
     {
+      version: 'unreleased',
+      items: [
+        {
+          kind: 'improved',
+          title: 'WiFiAnalyzer desktop branding',
+          text: 'The new name and signal icon appear throughout the desktop app and installers. First-run setup brings the crash-report preference into a single screen.'
+        },
+        {
+          kind: 'improved',
+          title: 'OLED dark theme',
+          text: 'Dark surfaces use pure black. The download console has a slow indigo gradient that respects reduced-motion settings.'
+        },
+        {
+          kind: 'new',
+          title: 'Downloads and connection activity',
+          text: 'Paste a file URL from the home screen, search and filter the queue, and see live download speed for each detected adapter.'
+        }
+      ]
+    },
+    {
       version: 'v1.0.0',
       items: [
         {
