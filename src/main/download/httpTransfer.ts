@@ -101,6 +101,8 @@ interface ChunkRuntime {
   slowSince: number | null
   /** Speed of its last finished block, start to end — 0 until it finishes one. */
   lastBlockSpeed: number
+  /** Header latency on this stream's last successful request. */
+  lastStartupMs?: number
   /** Everything it has received, bytes another attempt already had included: what its speed is
    * measured from. (`HttpStreamState.bytesDownloaded` counts only bytes that were new.) */
   receivedBytes: number
@@ -1031,6 +1033,7 @@ export class HttpTransfer implements Transfer {
       (attempt.networkReceived /
         Math.max(1, (attempt.lastNetworkAt || Date.now()) - attempt.startedAt)) *
       1000
+    if (attempt.response) self.lastStartupMs = Math.max(1, attempt.response.ttfbMs)
     const end = attempt.end ?? block.rangeEnd - block.rangeStart + 1
     if ((attempt.startOffset ?? 0) > block.bytesDownloaded) {
       // A split that got to the end of its part before the frontier got to it: its part waits
@@ -1244,7 +1247,7 @@ export class HttpTransfer implements Transfer {
     const inUse = this.runtime.state.networks.filter((network) => network.status === 'on')
     let writing = 0
     let held = 0
-    const networks = inUse.map(({ id }) => {
+    const networks = inUse.map(({ id, speedBytesPerSec }) => {
       let streams = 0
       let answered = 0
       let refused = 0
@@ -1258,13 +1261,20 @@ export class HttpTransfer implements Transfer {
         if (self?.attempt) writing++
         if (self?.attempt?.writeWaiting) held++
       }
-      return { id, streams, answered, refused, served }
+      return { id, streams, answered, refused, served, speedBytesPerSec }
     })
     this.noteDisk(now, writing, held)
     // A new stream takes a waiting block the moment it starts.
     const waiting = this.runtime.blocks.filter((block) => block.status === 'pending').length
+    // Near the end, warm streams on both paths can claim these blocks without a new
+    // handshake. Only grow Auto when the queue can also keep the new connections busy.
+    const live = networks.reduce((sum, network) => sum + network.streams, 0)
+    const spareWork =
+      networks.length > 1 && pickedStreams(this.runtime.requestPayload) === undefined
+        ? Math.max(0, Math.floor((waiting - live) / 2))
+        : waiting
     const { reading, since } = this.disk
-    return { now, networks, spareWork: waiting, disk: { reading, since } }
+    return { now, networks, spareWork, disk: { reading, since } }
   }
 
   /** New streams on `networkId`, put on the download's list for the caller to start. */
@@ -1369,7 +1379,8 @@ export class HttpTransfer implements Transfer {
           {
             id: chunk.id,
             networkId: chunk.interfaceId,
-            speedBytesPerSec: self.lastBlockSpeed || undefined
+            speedBytesPerSec: self.lastBlockSpeed || undefined,
+            observedStartupMs: self.lastStartupMs
           },
           Date.now(),
           SCHEDULER_POLICY

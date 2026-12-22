@@ -4,6 +4,17 @@ import { BLOCK, expect, expectHttp, LAN_ADDRESS, test } from './fixtures'
 // fixtures.ts: completed ⇒ the file's SHA-256 matches the source, nothing stray left behind.
 
 test.describe('happy paths @smoke', () => {
+  test('the three bounded range checks reuse a single HTTP connection', async ({
+    wifianalyzer,
+    serve
+  }) => {
+    const origin = await serve({ size: 4 * BLOCK })
+    const probe = await wifianalyzer.api.probeUrl(origin.url())
+    expect(probe.kind).toBe('http')
+    expect(origin.log.map((request) => request.range?.start)).toEqual([0, 0, 1024])
+    expect(new Set(origin.log.map((request) => request.connection)).size).toBe(1)
+  })
+
   test('IPv6-only origin downloads through an IPv6 interface', async ({ wifianalyzer, serve }) => {
     const origin = await serve({ size: 4 * BLOCK, host: '::1' })
     await wifianalyzer.relaunch({ WIFIANALYZER_E2E_INTERFACES: 'a=::1' })

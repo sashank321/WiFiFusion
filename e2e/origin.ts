@@ -76,6 +76,8 @@ export interface OriginOptions {
   bytesPerSecond?: number
   /** A speed limit every response shares, as on a full link: another connection gets nothing. */
   sharedBytesPerSecond?: number
+  /** Independent aggregate rate available to each source address across all of its streams. */
+  sourceBytesPerSecond?: Record<string, number>
 }
 
 /** Deterministic bytes, so a failing seed reproduces the exact same file. */
@@ -122,7 +124,7 @@ export class Origin {
   private connectionIds = new WeakMap<Socket, number>()
   private connections = 0
   /** When the shared limit next has room (see sharedBytesPerSecond). */
-  private sharedBusyUntil = 0
+  private readonly busyUntil = new Map<string, number>()
   private server = createServer((req, res) => void this.handle(req, res))
   private port = 0
 
@@ -290,6 +292,8 @@ export class Origin {
       return
     }
 
+    const lane = this.options.sourceBytesPerSecond ? request.from : ''
+    const shared = this.options.sourceBytesPerSecond?.[lane] ?? this.options.sharedBytesPerSecond
     let position = start
     while (position < bodyEnd) {
       if (res.destroyed) return
@@ -311,6 +315,14 @@ export class Origin {
       }
 
       const piece = content.subarray(position, next)
+      // Reserve capacity before sending. Opening another range must not earn a free first piece.
+      if (shared) {
+        const now = performance.now()
+        const until = Math.max(now, this.busyUntil.get(lane) ?? 0) + (piece.length / shared) * 1000
+        this.busyUntil.set(lane, until)
+        await new Promise((resolve) => setTimeout(resolve, until - now))
+        if (res.destroyed) return
+      }
       entry.bytesSent += piece.length
       position = next
       if (!res.write(piece)) {
@@ -329,12 +341,6 @@ export class Origin {
       }
       if (rate) {
         await new Promise((resolve) => setTimeout(resolve, (piece.length / rate) * 1000))
-      }
-      const shared = this.options.sharedBytesPerSecond
-      if (shared) {
-        const now = Date.now()
-        this.sharedBusyUntil = Math.max(now, this.sharedBusyUntil) + (piece.length / shared) * 1000
-        await new Promise((resolve) => setTimeout(resolve, this.sharedBusyUntil - now))
       }
     }
 

@@ -46,7 +46,7 @@ test('a network whose id changes keeps what was saved under its device name @smo
     .getByRole('button', { name: /network/ })
     .first()
     .click()
-  await expect(wifianalyzer.page.getByText('Office dongle')).toBeVisible()
+  await expect(wifianalyzer.page.getByRole('button', { name: 'Office dongle limits' })).toBeVisible()
 })
 
 test('the only network drops for a while: the download waits, then picks up where it was @smoke', async ({

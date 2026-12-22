@@ -1,0 +1,46 @@
+#!/bin/busybox sh
+export PATH=/sbin:/bin
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sysfs /sys
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+/bin/busybox --install -s /bin
+umask 077
+set -e
+finish() {
+  trap - EXIT
+  echo "Press Enter to power off."
+  read -t 120 -r discard || true
+  poweroff -f
+}
+trap finish EXIT
+echo 'WiFiAnalyzer    |    temporary wireless test in RAM'
+echo "Only use networks you have permission to join."
+status() {
+  echo "$1"
+  if [ -c /dev/ttyS0 ]; then echo "$1" >/dev/ttyS0 || true; fi
+}
+if [ -d /sys/firmware/efi/efivars ]; then
+  if mount -t efivarfs -o ro efivarfs /sys/firmware/efi/efivars; then
+    flag=$(cat /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c | od -An -tu1 -v | awk '{print $5}')
+    status "SecureBoot=$flag"
+    status "$(dmesg | grep -i 'secure boot' | head -2)"
+  fi
+fi
+status 'FDBT-RAM-BOOT'
+/sbin/ip link set lo up
+for mod in cryptd aesni-intel ghash-clmulni-intel ccm cmac; do insmod /lib/$mod.ko || true; done
+for mod in libarc4 cfg80211 mac80211 iwl mvm; do
+  if ! insmod /lib/$mod.ko; then status "Module error: $mod"; exit 1; fi
+done
+for n in $(seq 1 12); do
+  nic=$(iw dev | awk '/Interface /{print $2; exit}')
+  if [ -n "$nic" ]; then break; fi
+  sleep 1
+done
+if [ -z "$nic" ]; then
+  status 'FDBT-NO-RADIO: No usable Intel Wi-Fi radio detected.'
+  dmesg | grep iwlwifi | tail -4 || true
+  if grep -q QEMU /sys/class/dmi/id/sys_vendor; then poweroff -f; fi
+  exit 1
+fi
+sh /trial.sh "$nic"

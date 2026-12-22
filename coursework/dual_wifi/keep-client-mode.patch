@@ -1,0 +1,17 @@
+--- a/src/drivers/driver_nl80211.c
++++ b/src/drivers/driver_nl80211.c
+@@ -8416,5 +8416,14 @@
+ int wpa_driver_nl80211_set_mode(struct i802_bss *bss,
+ 				enum nl80211_iftype nlmode)
+ {
++	/* Only the lab interface can use the spare client role. Never
++	 * convert a normal station or fall back to a second managed slot. */
++	if (os_strcmp(bss->ifname, "fdbtaux0") == 0 &&
++	    nlmode == NL80211_IFTYPE_STATION) {
++		if (nl80211_get_ifmode(bss) != NL80211_IFTYPE_P2P_CLIENT)
++			return -1;
++		nlmode = NL80211_IFTYPE_P2P_CLIENT;
++	}
++
+ 	return wpa_driver_nl80211_set_mode_impl(bss, nlmode, NULL);
+ }

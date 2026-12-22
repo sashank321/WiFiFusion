@@ -1,5 +1,5 @@
-// How many streams each network runs. Deliberately simple, after Gopeed and aria2: no timers and
-// no speed comparisons, so noise on a flaky network can't move it.
+// How many streams each network runs. Measured rates only constrain new connections
+// when several networks share a finite queue. A slow sample never retires a live stream.
 //
 // - A network starts with START_STREAMS_PER_NETWORK (see reconcile in downloadManager.ts), or
 //   with the count the user picked, which it then keeps rather than grows.
@@ -54,6 +54,8 @@ export const DISK_STALLED_MS = 500
 
 export interface NetworkSnapshot {
   id: string
+  /** Aggregate recent throughput, when known. */
+  speedBytesPerSec?: number
   /** Its streams, not counting any retiring. */
   streams: number
   /** Its streams that have received data. */
@@ -149,6 +151,7 @@ export class ConcurrencyController {
     const actions: Action[] = []
     const { now } = snapshot
     let spare = snapshot.spareWork
+    const totalRate = snapshot.networks.reduce((sum, net) => sum + (net.speedBytesPerSec ?? 0), 0)
     if (this.grows) this.judgeDisk(snapshot)
     const diskHolds = this.grows && !!snapshot.disk && snapshot.disk.reading !== 'keeping-up'
     for (const network of snapshot.networks) {
@@ -170,7 +173,14 @@ export class ConcurrencyController {
       }
       // Not while the server is turning requests away, or the disk isn't keeping up.
       if (network.refused > 0 || diskHolds || streams === 0 || network.answered < streams) continue
-      const count = Math.min(this.grows ? streams : Infinity, ceiling - streams, spare)
+      // Auto reserves work for warm streams before reporting spareWork. On a short
+      // queue, avoid opening more connections than this link can expect to feed.
+      // Re-evaluate each tick, including after the other link slows or disconnects.
+      const budget =
+        this.grows && network.speedBytesPerSec && network.speedBytesPerSec < totalRate
+          ? Math.floor((snapshot.spareWork * network.speedBytesPerSec) / totalRate)
+          : spare
+      const count = Math.min(this.grows ? streams : Infinity, ceiling - streams, spare, budget)
       if (count < 1) continue
       spare -= count
       actions.push({ kind: 'add', networkId: id, count })

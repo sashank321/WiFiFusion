@@ -36,6 +36,7 @@ function headerValue(headers: Headers, name: string): string | undefined {
 interface ProbeResponse {
   statusCode: number
   headers: Headers
+  localAddress?: string
 }
 
 /** GET with a small range: cheaper than fetching the body, and unlike HEAD it also tells us (via
@@ -63,8 +64,28 @@ function requestFirstBytes(
       },
       (res) => {
         clearTimeout(timer)
-        res.destroy()
-        resolve({ statusCode: res.statusCode ?? 0, headers: res.headers as Headers })
+        const response = {
+          statusCode: res.statusCode ?? 0,
+          headers: res.headers as Headers,
+          localAddress: res.socket.localAddress
+        }
+        // Consume only bounded probe bodies so the ETag checks can reuse the connection.
+        // Large or unknown responses are header-only. A stalled body must not delay startup.
+        const length = Number(res.headers['content-length'])
+        if (response.statusCode !== 206 || !(length > 0 && length <= PROBE_RANGE_END + 1)) {
+          res.destroy()
+          resolve(response)
+          return
+        }
+        const drain = setTimeout(
+          () => res.destroy(),
+          Math.min(150, Math.max(1, deadline - Date.now()))
+        )
+        res.once('close', () => {
+          clearTimeout(drain)
+          resolve(response)
+        })
+        res.resume()
       }
     )
     const timer = setTimeout(
@@ -199,6 +220,7 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
   ) {
     return {
       kind: 'http',
+      localAddress: response.localAddress,
       requestedUrl: rawUrl,
       finalUrl: current.toString(),
       supportsRanges: false,
@@ -280,15 +302,21 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
   }
 
   const perRange = supportsRanges ? await etagIsPerRange(current, browser, response) : false
+  const contentType = headerValue(response.headers, 'content-type') ?? null
+  const inlinePage =
+    /^(text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(contentType ?? '') &&
+    !/^attachment\b/i.test(headerValue(response.headers, 'content-disposition') ?? '')
 
   return {
     kind: 'http',
+    localAddress: response.localAddress,
     requestedUrl: rawUrl,
     finalUrl: current.toString(),
     supportsRanges,
     totalBytes,
     suggestedFileName,
-    contentType: headerValue(response.headers, 'content-type') ?? null,
+    contentType,
+    ...(inlinePage && { inlinePage: true }),
     etag: perRange ? null : (headerValue(response.headers, 'etag') ?? null),
     lastModified: headerValue(response.headers, 'last-modified') ?? null
   }

@@ -1,5 +1,6 @@
 import type { DownloadState, FinishedDownload } from '@shared/types'
-import { ChevronRight, Download, Inbox, Link2, Search, Send, WifiOff, X } from 'lucide-react'
+import { ChevronRight, Inbox, Search, Send, WifiOff, X } from 'lucide-react'
+import { QuickDownload } from '../components/QuickDownload'
 import { cn } from 'cn'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadContextMenu } from '../components/DownloadContextMenu'
@@ -96,7 +97,6 @@ export function DownloadsScreen(): React.JSX.Element {
   const downloadsById = useAppStore((store) => store.downloads)
   const history = useAppStore((store) => store.history)
   const setView = useAppStore((store) => store.setView)
-  const openNewDownload = useAppStore((store) => store.openNewDownload)
   const openTelegram = useAppStore((store) => store.openTelegram)
   const filter = useAppStore((store) => store.downloadFilter)
   const setFilter = useAppStore((store) => store.setDownloadFilter)
@@ -105,7 +105,6 @@ export function DownloadsScreen(): React.JSX.Element {
   const { perform, askClearFinished } = useDownloadActions()
   const { busy } = useDownloadActionsState()
   const [searchQuery, setSearchQuery] = useState('')
-  const [fileUrl, setFileUrl] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
   const isMac = window.wifianalyzer.platform === 'darwin'
   const tokens = useMemo(() => searchTokens(searchQuery), [searchQuery])
@@ -222,36 +221,13 @@ export function DownloadsScreen(): React.JSX.Element {
         <div>
           <p className="fdbt-hero-label">FDBT download console</p>
           <h1 id="fdbt-downloads-title">
-            One file. <em>Two connections.</em>
+            Download <em>a file.</em>
           </h1>
           <p className="fdbt-hero-description">
             Download across Wi-Fi, Ethernet, and USB tethering.
           </p>
         </div>
-        <form
-          className="fdbt-link-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            openNewDownload(fileUrl.trim() || undefined)
-          }}
-        >
-          <label htmlFor="fdbt-file-url">File URL</label>
-          <InputGroup className="fdbt-link-field">
-            <InputGroupAddon align="inline-start">
-              <Link2 size={16} />
-            </InputGroupAddon>
-            <InputGroupInput
-              id="fdbt-file-url"
-              value={fileUrl}
-              onChange={(event) => setFileUrl(event.target.value)}
-              placeholder="https://…"
-              spellCheck={false}
-            />
-          </InputGroup>
-          <Button type="submit" className="fdbt-download-button">
-            <Download aria-hidden /> New download
-          </Button>
-        </form>
+        <QuickDownload />
       </section>
       <div className="fdbt-workspace">
         <section className="fdbt-panel fdbt-queue" aria-labelledby="fdbt-queue-title">

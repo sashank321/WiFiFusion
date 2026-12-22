@@ -1,0 +1,1 @@
+scan_id,session_id,observed_at_utc,interface,ssid,bssid,signal_percent,channel,band_ghz,radio_type,raw_output_file

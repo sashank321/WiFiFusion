@@ -29,6 +29,18 @@ const network = (
 })
 
 test.describe('stream count', () => {
+  test('a slow link cannot take the whole expansion budget just because it is listed first', () => {
+    const controller = new ConcurrencyController(MAX)
+    const slow = network('phone', 8, { speedBytesPerSec: 100 })
+    const fast = network('wifi', 8, { speedBytesPerSec: 400 })
+    expect(controller.tick({ now: 0, networks: [slow, fast], spareWork: 10 })).toEqual([
+      { kind: 'add', networkId: 'phone', count: 2 },
+      { kind: 'add', networkId: 'wifi', count: 8 }
+    ])
+    expect(controller.tick({ now: 500, networks: [slow], spareWork: 10 })).toEqual([
+      { kind: 'add', networkId: 'phone', count: 8 }
+    ])
+  })
   test('doubles once every stream is receiving, up to the limit', () => {
     const controller = new ConcurrencyController(MAX)
     const counts: number[] = []

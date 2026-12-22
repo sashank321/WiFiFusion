@@ -64,7 +64,10 @@ export function ConnectionActivity(): React.JSX.Element {
                 </span>
                 <div className="fdbt-adapter-copy">
                   <span title={visual.name}>{visual.name}</span>
-                  <small>{kind.label}</small>
+                  <small>
+                    {kind.label}
+                    {adapter.hasGateway === false ? ' · No gateway' : ''}
+                  </small>
                 </div>
                 <span className="fdbt-adapter-rate">{speed > 0 ? formatSpeed(speed) : 'Idle'}</span>
               </li>

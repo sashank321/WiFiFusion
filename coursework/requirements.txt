@@ -1,0 +1,5 @@
+# Initial analysis dependencies. Install in an isolated Python environment.
+# Not yet installation-verified or version-locked; see docs/SETUP.md.
+pandas
+scikit-learn
+matplotlib

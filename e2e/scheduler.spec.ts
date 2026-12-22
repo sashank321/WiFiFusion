@@ -254,6 +254,29 @@ test.describe('scheduler: racing a slow block', () => {
     expect(pick(laggard(200), 1, 'a')).toBeUndefined()
   })
 
+  test('quick headers alone do not justify fetching duplicate bytes', () => {
+    const requester = { id: 1, networkId: 'a', speedBytesPerSec: 800, observedStartupMs: 1 }
+    expect(pickWork(laggard(300), requester, NOW, POLICY)).toBeUndefined()
+    expect(pickWork(laggard(10), requester, NOW, POLICY)?.kind).toBe('hedge')
+  })
+
+  test('a backup already rescuing the range gets to finish until it falls silent', () => {
+    const primary = { ...attempt(0, 'a'), networkReceived: 100 }
+    const backup = { ...attempt(1, 'a', 'hedge'), networkReceived: 500, lastNetworkAt: NOW }
+    const s = laggard(0, {
+      streams: [
+        stream(0, 'a', 'downloading'),
+        stream(1, 'a', 'downloading'),
+        stream(2, 'a', 'pending')
+      ],
+      attempts: [[0, [primary, backup]]],
+      hedgesUsed: [[0, 1]]
+    })
+    expect(pick(s, 2, 'a', 800)).toBeUndefined()
+    backup.lastNetworkAt -= POLICY.hedgeAfterMs
+    expect(pick(s, 2, 'a', 800)).toBe('hedge:0')
+  })
+
   test('a stream never races its own block', () => {
     expect(pick(laggard(0), 0, 'a')).toBeUndefined()
   })
@@ -429,10 +452,42 @@ test.describe('scheduler: splitting what is left', () => {
     expect(split(s)).toBe('split:0@775-1000')
   })
 
-  test('no speeds come into it: a holder far faster than the free stream is still split', () => {
+  test('streams on the same connection still split evenly', () => {
     const s = capped([[0, [part(0, 'a', 0, 1000, 0)]]])
     const fast = { ...s, streams: [stream(0, 'a', 'downloading', 1e9), stream(9, 'a', 'pending')] }
     expect(split(fast)).toBe('split:0@500-1000')
+  })
+
+  test('a slower second connection takes a smaller tail when it can still help', () => {
+    const s = capped([[0, [part(0, 'a', 0, 1000, 0)]]], undefined, {
+      streams: [stream(0, 'a', 'downloading', 400), stream(9, 'b', 'pending', 100)]
+    })
+    expect(split(s, 9, 'b')).toBe('split:0@880-1000')
+  })
+
+  test('a second connection leaves a short tail on the faster link', () => {
+    const s = capped([[0, [part(0, 'a', 0, 1000, 0)]]], undefined, {
+      streams: [stream(0, 'a', 'downloading', 2000), stream(9, 'b', 'pending', 100)]
+    })
+    expect(split(s, 9, 'b')).toBeUndefined()
+  })
+
+  test('a helper prioritizes the smaller part when handing it off saves more time', () => {
+    const s = capped(
+      [
+        [0, [{ ...part(0, 'a', 0, 1000, 0), startedAt: NOW }]],
+        [1, [{ ...part(1, 'a', 0, 1000, 400), startedAt: NOW }]]
+      ],
+      undefined,
+      {
+        streams: [
+          stream(0, 'a', 'downloading', 400),
+          stream(1, 'a', 'downloading', 100),
+          stream(9, 'b', 'pending', 100)
+        ]
+      }
+    )
+    expect(split(s, 9, 'b')).toBe('split:1@750-1000')
   })
 
   test('nothing is split smaller than the minimum on either side', () => {

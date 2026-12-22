@@ -1,0 +1,1 @@
+run_id,session_id,started_at_utc,ended_at_utc,distance_m,direction,duration_s,bssid_before,bssid_after,signal_before_at_utc,signal_after_at_utc,signal_before_percent,signal_after_percent,rx_link_mbps,tx_link_mbps,throughput_mbps,status,reason,iperf_json_file,interface_before_file,interface_after_file,notes

@@ -15,6 +15,7 @@ import { useFormatSpeedLimit } from '../hooks/useFormatSpeed'
 import { useFreeSpace } from '../hooks/useFreeSpace'
 import { useNetworkUsage } from '../hooks/useNetworks'
 import { useNetworkVisuals } from '../hooks/useNetworkVisuals'
+import { httpDownloadRequest } from '../utils/httpDownload'
 import { useDownloadSchedule } from '../hooks/useDownloadSchedule'
 import { useAppStore } from '../store/useAppStore'
 import {
@@ -183,6 +184,11 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
     setSkippedFiles([])
     if (given?.url === trimmed && given.probe) {
       setProbe({ status: 'ready', result: given.probe })
+      return
+    }
+    const preview = useAppStore.getState().draftProbe
+    if (preview?.link === trimmed) {
+      setProbe({ status: 'ready', result: preview.result })
       return
     }
 
@@ -378,12 +384,13 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
             }
           : probe.result.kind === 'nzb'
             ? { ...common, kind: 'nzb', nzbHash: probe.result.nzb.hash }
-            : {
-                ...common,
-                kind: 'http',
-                requestedUrl: probe.result.requestedUrl,
-                streamsPerNetwork: streamsChoice === 'auto' ? undefined : streamsChoice
-              },
+            : httpDownloadRequest(
+                probe.result,
+                destinationDir,
+                selectedInterfaceIds,
+                common.suggestedFileName,
+                streamsChoice === 'auto' ? undefined : streamsChoice
+              ),
         linkId
       )
       // Remembered for the next download, like the folder. Not a single-stream pick: that's one

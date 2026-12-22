@@ -13,7 +13,8 @@ const DISCOVERY_TIMEOUT_MS = 5000
 interface WindowsAdapter {
   Name: string
   InterfaceDescription: string
-  NdisPhysicalMedium: number
+  InterfaceType: string
+  HasGateway: boolean
 }
 
 /**
@@ -71,7 +72,15 @@ async function getWindowsAdapters(): Promise<Map<string, WindowsAdapter>> {
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-NetAdapter -ErrorAction Stop | Select-Object Name, InterfaceDescription, NdisPhysicalMedium | ConvertTo-Json -Compress'
+        [
+          '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8',
+          '$ErrorActionPreference = "Stop"',
+          '[Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | ForEach-Object {',
+          '  [pscustomobject]@{ Name = $_.Name; InterfaceDescription = $_.Description;',
+          '    InterfaceType = $_.NetworkInterfaceType.ToString();',
+          '    HasGateway = ($_.GetIPProperties().GatewayAddresses.Count -gt 0) }',
+          '} | ConvertTo-Json -Compress'
+        ].join('\n')
       ],
       { windowsHide: true, timeout: DISCOVERY_TIMEOUT_MS, encoding: 'utf8' }
     )
@@ -108,10 +117,10 @@ export function ipv4Subnet(address: string, netmask: string): string | null {
   return `${subnetParts.join('.')}/${maskBits}`
 }
 
-/** What the OS calls each device, looked up again only when the set of devices changes: it
- * takes a child process, while the addresses themselves are one cheap system call. */
+/** Cache the slower metadata lookup. Windows gateways may change without a device being added. */
 let labels: {
   devices: string
+  refreshAfter: number
   lookup: Promise<[Map<string, string>, Map<string, WindowsAdapter>, Map<string, LinuxAdapter>]>
 } | null = null
 
@@ -124,9 +133,10 @@ export async function listActiveInterfaces(): Promise<NetworkInterfaceInfo[]> {
 
   const all = networkInterfaces()
   const devices = Object.keys(all).sort().join('\n')
-  if (labels?.devices !== devices) {
+  if (labels?.devices !== devices || Date.now() >= labels.refreshAfter) {
     labels = {
       devices,
+      refreshAfter: process.platform === 'win32' ? Date.now() + 30_000 : Infinity,
       lookup: Promise.all([getMacHardwarePortNames(), getWindowsAdapters(), getLinuxAdapters()])
     }
   }
@@ -168,9 +178,8 @@ export async function listActiveInterfaces(): Promise<NetworkInterfaceInfo[]> {
       (process.platform === 'linux'
         ? classifyLinuxDevice(device)
         : classifyInterface(adapter?.InterfaceDescription ?? hardwareName ?? device))
-    // NDIS media: 1 = wireless LAN, 9 = native 802.11, 14 = Ethernet (802.3).
-    if (adapter?.NdisPhysicalMedium === 1 || adapter?.NdisPhysicalMedium === 9) kind = 'wifi'
-    else if (kind === 'other' && adapter?.NdisPhysicalMedium === 14) kind = 'ethernet'
+    if (adapter?.InterfaceType === 'Wireless80211') kind = 'wifi'
+    else if (kind === 'other' && adapter?.InterfaceType === 'Ethernet') kind = 'ethernet'
 
     const displayName = linuxAdapter?.displayName ?? hardwareName ?? device
 
@@ -181,6 +190,7 @@ export async function listActiveInterfaces(): Promise<NetworkInterfaceInfo[]> {
       displayName,
       addresses: usable,
       kind,
+      ...(adapter && { hasGateway: adapter.HasGateway }),
       mac: addresses.find((addr) => addr.mac && addr.mac !== '00:00:00:00:00:00')?.mac
     })
   }

@@ -108,11 +108,54 @@
   box-shadow: 0 8px 20px #10182e17;
 }
 
-.fdbt-link-form label {
+.fdbt-link-form label,
+.fdbt-sample legend {
   padding-inline: 2px;
   color: var(--hero-muted);
   font-size: 12px;
   font-weight: 700;
+}
+
+.fdbt-sample {
+  min-width: 0;
+  margin-top: 5px;
+}
+
+.fdbt-size-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  margin: 6px 0 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hero-ink) 9%, transparent);
+}
+
+.fdbt-size-picker label {
+  line-height: 30px;
+  text-align: center;
+  border-radius: 7px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.fdbt-size-picker label:hover {
+  background: color-mix(in srgb, var(--hero-ink) 7%, transparent);
+}
+
+.fdbt-size-picker label:has(:checked) {
+  background: var(--hero-ink);
+  color: var(--hero-paper);
+}
+
+.fdbt-size-picker label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.fdbt-sample:disabled .fdbt-size-picker {
+  opacity: 0.65;
+  pointer-events: none;
 }
 
 .fdbt-link-field {

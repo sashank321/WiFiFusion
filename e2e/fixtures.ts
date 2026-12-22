@@ -66,7 +66,7 @@ export function electronArgs(entry: string, args: string[] = []): string[] {
 export const BLOCK = 64 * 1024
 
 /**
- * The second test "network": this machine's LAN address. A request bound to it still reaches
+ * The second test "network": a LAN or secondary loopback address. A request bound to it reaches
  * the loopback test server, but arrives from a different source address — which is how the
  * server tells the two networks apart. Found (and checked to work) by global-setup.ts; null
  * where there's no usable one, and the multi-network tests skip.
@@ -173,7 +173,12 @@ export class WiFiAnalyzerApp {
     await this.page.waitForLoadState('domcontentloaded')
     if (
       this.extraEnv.WIFIANALYZER_E2E_MANUAL_WELCOME !== '1' &&
-      (await this.page.evaluate(() => window.wifianalyzer.initialState.v1ErrorReporting === undefined))
+      (await this.page.evaluate(() => {
+        const initial = window.wifianalyzer.initialState
+        return (
+          initial.v1ErrorReporting === undefined && initial.reportingAvailability !== 'unconfigured'
+        )
+      }))
     ) {
       await finishWelcome(this.page)
       await this.page.getByRole('dialog').waitFor({ state: 'hidden' })

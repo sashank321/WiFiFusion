@@ -15,6 +15,7 @@ import type { IpcContract } from '../../shared/ipc-contract'
 import {
   DEFAULT_SLOW_MODE_SPEED,
   DOWNLOADS_AT_ONCE,
+  SAMPLE_URL,
   type InitialState,
   type ThemeSource
 } from '../../shared/types'
@@ -220,7 +221,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): Down
     await openNetworkSettings()
   })
 
-  handle('probeUrl', async (_event, url) => probeUrl(url))
+  handle('probeUrl', async (_event, url) =>
+    probeUrl(url === SAMPLE_URL && testKnobs.sampleUrl ? testKnobs.sampleUrl : url)
+  )
   onMagnetCheckStatus((status) => {
     const window = getWindow()
     if (window && !window.isDestroyed())

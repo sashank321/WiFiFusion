@@ -19,6 +19,8 @@ export interface NetworkInterfaceInfo {
   displayName: string
   addresses: NetworkAddress[]
   kind: NetworkInterfaceKind
+  /** Windows gateway discovery. Absent when the OS did not supply route information. */
+  hasGateway?: boolean
   mac?: string
 }
 
@@ -38,6 +40,10 @@ interface ProbeResultBase {
 
 export interface HttpProbeResult extends ProbeResultBase {
   kind: 'http'
+  /** The server returned an inline HTML page rather than a download attachment. */
+  inlinePage?: boolean
+  /** Source address of the connection that received the file headers. */
+  localAddress?: string
 }
 
 export interface TorrentProbeResult extends ProbeResultBase {
@@ -639,8 +645,14 @@ interface StartDownloadRequestBase {
   lastModified: string | null
 }
 
+export const SAMPLE_URL = 'https://dl.google.com/android/repository/android-ndk-r27c-windows.zip'
+export const SAMPLE_SIZES_MB = [200, 500, 700] as const
+export type SampleSizeMB = (typeof SAMPLE_SIZES_MB)[number]
+
 export interface StartHttpDownloadRequest extends StartDownloadRequestBase {
   kind: 'http'
+  /** Save only this prefix. totalBytes still identifies the full source for Content-Range checks. */
+  sampleSizeMB?: SampleSizeMB
   /** The link as it was given, when `url` is where it redirected to. A signed link it redirects
    * to (a CDN's, an S3 presigned one) can run out mid-download; this one is asked for a fresh
    * one then. Unset in downloads saved before it was kept. */

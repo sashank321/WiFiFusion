@@ -11,6 +11,7 @@ import { IpcChannels } from '../../shared/ipc-channels'
 import { taskbarProgress, type TaskbarDownload } from '../../shared/taskbarProgress'
 import {
   DOWNLOADS_AT_ONCE,
+  SAMPLE_SIZES_MB,
   SPEED_HISTORY_SECONDS,
   type AppSettings,
   type BrowserContext,
@@ -1306,6 +1307,20 @@ export class DownloadManager {
     } else if (requestPayload.kind === 'nzb') {
       runtime = await this.startNzb(id, requestPayload, available, selected)
     } else {
+      const { sampleSizeMB } = requestPayload
+      let totalBytes = requestPayload.totalBytes
+      if (sampleSizeMB !== undefined) {
+        if (!SAMPLE_SIZES_MB.includes(sampleSizeMB)) throw new Error('Invalid sample size.')
+        const bytes = sampleSizeMB * 1024 ** 2
+        if (
+          !requestPayload.supportsRanges ||
+          !Number.isSafeInteger(totalBytes) ||
+          totalBytes < bytes
+        ) {
+          throw new Error('The sample server cannot serve the selected size. Try again later.')
+        }
+        totalBytes = bytes
+      }
       const target = new URL(requestPayload.url)
       const usable = compatibleInterfaces(
         selected,
@@ -1313,13 +1328,13 @@ export class DownloadManager {
       )
       if (usable.length === 0) throw new NoCompatibleRouteError(targetHost(target))
       const blockSizeBytes = planDownload({
-        totalBytes: requestPayload.totalBytes,
+        totalBytes,
         splittable: requestPayload.supportsRanges,
         networkCount: usable.length,
         maxBlockBytes: testKnobs.blockBytes
       }).blockSizeBytes
-      const blocks = planBlocks(requestPayload.totalBytes, blockSizeBytes)
-      await ensureDiskSpace(requestPayload.destinationDir, requestPayload.totalBytes)
+      const blocks = planBlocks(totalBytes, blockSizeBytes)
+      await ensureDiskSpace(requestPayload.destinationDir, totalBytes)
       const destinationPath = await reserveDestinationPath(
         requestPayload.destinationDir,
         requestPayload.suggestedFileName
@@ -1336,7 +1351,7 @@ export class DownloadManager {
         requestedUrl: requestPayload.requestedUrl,
         fileName: basename(destinationPath),
         destinationPath,
-        totalBytes: requestPayload.totalBytes,
+        totalBytes,
         bytesDownloaded: 0,
         speedBytesPerSec: 0,
         status: 'downloading',
@@ -1595,7 +1610,7 @@ export class DownloadManager {
     const browser = given?.browser ?? runtime.requestPayload.browser
     const probe = given?.probe ?? (await probeUrl(url, browser))
     if (probe.kind !== 'http') throw new Error('That isn’t a link to a file')
-    const { totalBytes } = runtime.state
+    const { totalBytes } = runtime.requestPayload
     if ((probe.totalBytes ?? 0) !== totalBytes) {
       throw new Error(
         `That link is to a different file: ${formatGigabytes(probe.totalBytes ?? 0)}, not ${formatGigabytes(totalBytes)}`

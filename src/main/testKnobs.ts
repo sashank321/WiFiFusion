@@ -13,6 +13,7 @@ function positiveNumber(name: string, fallback: number): number {
 
 export const testKnobs = {
   userDataDir: env['WIFIANALYZER_USER_DATA'],
+  sampleUrl: env['WIFIANALYZER_E2E_SAMPLE_URL'],
   /** The Telegram service's e2e double (src/main/telegram/fake.ts): instant sign-in, fake
    * Saved Messages media, and a file source that inflicts the DC's faults on demand. */
   telegramFake: env['WIFIANALYZER_E2E_TELEGRAM_FAKE'] === '1',

@@ -2,6 +2,10 @@
 
 WiFiAnalyzer is the desktop download manager in WiFiFusion. It can split a compatible download into ranges and use selected Wi-Fi, Ethernet, or USB tether connections to fetch them.
 
+## Project handoff
+
+See [HANDOFF.md](HANDOFF.md) for implementation details, benchmark evidence and remaining coursework. [Coursework source](coursework/) includes the FDBT and system-wide prototypes.
+
 ## Desktop app
 
 - Start a transfer from a file URL and manage it in the download queue.
@@ -12,7 +16,7 @@ Download performance depends on the connections and file server. Adapter activit
 
 ## Run from source
 
-Use Node.js 22.13 or later and npm 9 or later.
+Use Node.js 22.13 or later and npm 9 or later. Run npm ci and npm run build, then double-click Open WiFiAnalyzer.cmd on Windows.
 
 ```sh
 npm ci

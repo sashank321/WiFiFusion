@@ -11,6 +11,7 @@ import type {
   NetworkPreference,
   NetworkPreferences,
   PendingLink,
+  ProbeResult,
   ProxyConfig,
   SpeedUnit,
   ThemeSource
@@ -65,6 +66,7 @@ interface AppStore {
 
   /** Lifted out of the Idle screen so it survives a swap to/from the No-connections screen. */
   draftUrl: string
+  draftProbe?: { link: string; result: ProbeResult }
   /** Handed-over links stacked in New download, oldest first. */
   links: PendingLink[]
   /** Null while New download shows a link typed or pasted there instead. Links are named by
@@ -90,7 +92,7 @@ interface AppStore {
   forgetDownload: (id: string) => void
   setView: (view: View) => void
   /** Opens New download, with `link` in its link field when one is given. */
-  openNewDownload: (link?: string) => void
+  openNewDownload: (link?: string, preview?: ProbeResult) => void
   closeNewDownload: () => void
   receiveLinks: () => Promise<void>
   showLink: (id: string) => void
@@ -254,9 +256,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setView: (view) => set({ view }),
 
-  openNewDownload: (link) =>
+  openNewDownload: (link, preview) =>
     set((state) => ({
       newDownloadOpen: true,
+      draftProbe: link && preview ? { link, result: preview } : undefined,
       formKey: state.formKey + 1,
       ...(link === undefined ? {} : { draftUrl: link })
     })),
@@ -280,7 +283,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   showLink: (id) => {
     const link = get().links.find((candidate) => candidate.id === id)
-    if (link) set({ shownId: id, draftUrl: link.url, formKey: get().formKey + 1 })
+    if (link)
+      set({ shownId: id, draftUrl: link.url, draftProbe: undefined, formKey: get().formKey + 1 })
   },
 
   finishLink: (id, started) => {
@@ -330,7 +334,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     persist({ speedUnit })
   },
 
-  setDraftUrl: (draftUrl) => set({ draftUrl }),
+  setDraftUrl: (draftUrl) => set({ draftUrl, draftProbe: undefined }),
   setDestinationDir: (destinationDir) => {
     set({ destinationDir })
     if (!get().defaultDestinationDir) {

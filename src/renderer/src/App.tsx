@@ -105,7 +105,11 @@ function App(): React.JSX.Element {
             <CurrentScreen />
           </div>
           <StatusBar />
-          {needsWelcome ? <WelcomeDialog /> : <AppDialogs />}
+          {needsWelcome && window.wifianalyzer.initialState.reportingAvailability !== 'unconfigured' ? (
+            <WelcomeDialog />
+          ) : (
+            <AppDialogs />
+          )}
         </div>
       </DownloadActionsProvider>
     </TooltipProvider>

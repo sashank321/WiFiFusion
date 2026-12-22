@@ -15,9 +15,8 @@ import type { HttpBlockState, HttpStreamState } from '../../shared/types'
 //   split    The back half of what an attempt has left, once no block is waiting and racing
 //            wouldn't pay. The attempt stops where the split begins, so nothing is fetched twice,
 //            and the free streams at the end of a download share its last blocks rather than
-//            watching one connection each crawl through them. No speeds come into it: the part
-//            with the most bytes left is halved, for as long as both halves stay over
-//            minSplitBytes.
+//            waiting for the slowest one. Measured rates and request startup time determine
+//            how much to hand off across networks. Both pieces must meet minSplitBytes.
 //
 // Splits live only in memory, as parts of a block. A block's progress is still its frontier: the
 // bytes from its first one that are in (see blockProgress.ts). A split's bytes count once the
@@ -39,6 +38,8 @@ export interface AttemptView {
   end?: number | null
   /** Bytes it has been sent from startOffset: past these, its part can still be cut short. */
   networkReceived?: number
+  /** Last arrival of body bytes for this request, in the same clock as startedAt. */
+  lastNetworkAt?: number
   /** Called off and on its way out: its part is not split. */
   abortReason?: string | null
 }
@@ -85,6 +86,8 @@ export interface Requester {
   /** How fast this stream fetched its last block, if it has finished one. Without it, a block is
    * only raced once its attempts need hedgeAfterMs more. */
   speedBytesPerSec?: number
+  /** Header latency of the last completed request on this stream. */
+  observedStartupMs?: number
 }
 
 export interface Work {
@@ -180,8 +183,10 @@ function nextGap(state: SchedulerState, networkId: string): Work | undefined {
   return undefined
 }
 
-/** The back half of the part with the most bytes left, if both halves are at least
- * minSplitBytes. Only once nothing is waiting, and while the disk keeps up. A part being raced
+/** The tail whose handoff saves the most estimated time, if both parts are at least
+ * minSplitBytes. Across connections with measured speeds, account for request startup and give
+ * the helper only the bytes it can finish while the holder keeps working. Only once nothing is
+ * waiting, and while the disk keeps up. A part being raced
  * is left whole: both racers would have to be cut short. So is one whose holder is waiting on its
  * writer: the disk sets its pace, not the connection, so a second request can't finish it sooner.
  * And its reader has stopped while the server goes on sending, so the bytes after what it has
@@ -197,7 +202,7 @@ function nextSplit(
     return undefined
 
   let target: Work | undefined
-  let most = 2 * min - 1
+  let bestSaving = 0
   for (const [index, attempts] of state.attempts) {
     const block = state.blocks[index]
     if (block?.index !== index || block.rangeEnd === null || block.status !== 'downloading')
@@ -212,10 +217,27 @@ function nextSplit(
       if (startOffset == null || end == null || networkReceived === undefined) continue
       const reached = startOffset + networkReceived
       const left = end - reached
-      if (left > most) {
-        most = left
-        target = { kind: 'split', block, start: reached + Math.floor(left / 2), end }
+      if (left < 2 * min) continue
+
+      let tail = Math.ceil(left / 2)
+      const holderSpeed = state.streams.find(
+        (stream) => stream.id === attempt.streamId
+      )?.speedBytesPerSec
+      if (attempt.networkId !== who.networkId && who.speedBytesPerSec && holderSpeed) {
+        const startupMs = who.observedStartupMs ?? policy.startupMs
+        const bytesAfterStartup = left - (holderSpeed * startupMs) / 1000
+        const balancedTail = Math.floor(
+          (bytesAfterStartup * who.speedBytesPerSec) / (holderSpeed + who.speedBytesPerSec)
+        )
+        if (balancedTail < min) continue
+        tail = Math.min(balancedTail, left - min)
       }
+      // An unmeasured helper halves the largest remaining part. Otherwise rank in seconds,
+      // using the helper's rate as a fallback for an unmeasured holder.
+      const saving = who.speedBytesPerSec ? tail / (holderSpeed || who.speedBytesPerSec) : left
+      if (saving <= bestSaving) continue
+      bestSaving = saving
+      target = { kind: 'split', block, start: end - tail, end }
     }
   }
   return target
@@ -251,24 +273,58 @@ function nextHedgeTarget(
     if ((state.hedgesUsed.get(index) ?? 0) >= policy.maxHedgesPerBlock) continue
     // A network that got nothing from this block won't do better on a second try.
     if (state.avoid.get(index) === who.networkId) continue
-    // Speeds only mean something once every attempt has been going a while.
-    if (racing.some((attempt) => now - attempt.startedAt < policy.hedgeAfterMs)) continue
     // A holder waiting on its writer is as slow as the disk, which another attempt can't beat.
     if (racing.some((attempt) => attempt.writeWaiting)) continue
+
+    // Once the queue empties, an idle, proven connection can rescue a range on another
+    // path that has yet to return a byte. Allow at least two observed round trips and
+    // half a second for the initial connection. Never accelerate a second backup.
+    const startupMs = who.observedStartupMs
+    const silentStart =
+      racing.length === 1 &&
+      primary.networkId !== who.networkId &&
+      primary.networkReceived === 0 &&
+      Boolean(who.speedBytesPerSec) &&
+      startupMs !== undefined
+    const graceMs = silentStart
+      ? Math.min(policy.hedgeAfterMs, Math.max(500, 2 * startupMs))
+      : policy.hedgeAfterMs
+    if (racing.some((attempt) => now - attempt.startedAt < graceMs)) continue
+
+    // A second backup on the same path would download the tail a third time. Give the
+    // existing backup the range while it is delivering at least twice the primary's rate.
+    // Use request counters here: a new backup can beat the primary before the stream's
+    // periodic speed sample catches up. If the backup falls silent it can be rescued again.
+    const primaryRate = (primary.networkReceived ?? 0) / Math.max(1, now - primary.startedAt)
+    const backupIsHelping = racing.some(
+      (attempt) =>
+        attempt.kind === 'hedge' &&
+        attempt.networkId === who.networkId &&
+        (attempt.networkReceived ?? 0) > 0 &&
+        attempt.lastNetworkAt !== undefined &&
+        now - attempt.lastNetworkAt < policy.hedgeAfterMs &&
+        (attempt.networkReceived ?? 0) / Math.max(1, now - attempt.startedAt) >= 2 * primaryRate
+    )
+    if (backupIsHelping) continue
 
     const remaining = (primary.end ?? block.rangeEnd - block.rangeStart + 1) - block.bytesDownloaded
     if (remaining <= 0) continue
     // A holder that has gone quiet has no finish time at all.
-    const eta = Math.min(
-      ...racing.map((attempt) => {
-        const speed = speedOf(attempt.streamId)
-        return speed ? (remaining / speed) * 1000 : Infinity
-      })
-    )
+    const eta = silentStart
+      ? Infinity
+      : Math.min(
+          ...racing.map((attempt) => {
+            const speed = speedOf(attempt.streamId)
+            return speed ? (remaining / speed) * 1000 : Infinity
+          })
+        )
     // Worth it only if the requester would finish in under half that time. One whose speed isn't
     // known yet races a block that needs at least hedgeAfterMs more.
+    // A hedge duplicates payload. A warm socket can answer headers instantly even when
+    // the response body is capped. Keep the conservative request cost for this decision.
+    const hedgeCostMs = Math.max(policy.startupMs, who.observedStartupMs ?? 0)
     const worthIt = who.speedBytesPerSec
-      ? eta >= 2 * (policy.startupMs + (remaining / who.speedBytesPerSec) * 1000)
+      ? eta >= 2 * (hedgeCostMs + (remaining / who.speedBytesPerSec) * 1000)
       : eta >= policy.hedgeAfterMs
     if (!worthIt) continue
 
