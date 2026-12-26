@@ -1,6 +1,8 @@
 # WiFiFusion
 
-WiFiAnalyzer is the desktop download manager in WiFiFusion. It can split a compatible download into ranges and use selected Wi-Fi, Ethernet, or USB tether connections to fetch them.
+WiFiFusion is a desktop download manager. It can split a compatible download into ranges and use selected Wi-Fi, Ethernet, or USB tether connections to fetch them.
+
+**Built on [Plexo](https://github.com/anmolkapil/plexo) by [Anmol Kapil](https://github.com/anmolkapil)**, used under the MIT licence. Most of the app and its download engine come from Plexo. WiFiFusion is a separate, modified version maintained by [sashank321](https://github.com/sashank321). [NOTICE.md](NOTICE.md) lists what was imported and what was changed here, and [HISTORY.md](HISTORY.md) explains how the project got here.
 
 ## Project handoff
 
@@ -27,8 +29,8 @@ See the [changelog](docs/changelog.js) for changes in the desktop app.
 
 ## Project context
 
-Computer Networks CO4 project: Wi-Fi measurements using WSL and netsh, iperf3 throughput prediction, channel recommendation, and a Packet Tracer WLAN.
+Computer Networks CO4 project: Wi-Fi measurements using WSL and netsh, iperf3 throughput prediction, channel recommendation, and a Packet Tracer WLAN. That coursework analyzer is called WiFiAnalyzer and is separate from the WiFiFusion app.
 
 ## Attribution
 
-The desktop app builds on an existing MIT-licensed download engine. See [LICENSE](LICENSE) for the original copyright and permission notice.
+The desktop app is a modified copy of [Plexo](https://github.com/anmolkapil/plexo), copyright (c) 2026 Anmol Kapil. See [LICENSE](LICENSE) for the copyright and permission notice, and [NOTICE.md](NOTICE.md) for the details.

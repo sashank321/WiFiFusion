@@ -1,12 +1,12 @@
 # Contributing to WiFiAnalyzer
 
-Thanks for taking a look at WiFiAnalyzer. It's a small project, so the process is intentionally lightweight.
+Thanks for taking a look at WiFiAnalyzer. The working rules, for people and AI agents alike, are in [CLAUDE.md](CLAUDE.md). This page covers setup, tests and releases.
 
 ## Setup
 
 ```bash
 git clone https://github.com/sashank321/WiFiFusion.git
-cd wifianalyzer
+cd WiFiFusion
 npm ci
 npm run dev
 ```
@@ -37,21 +37,37 @@ For Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Tempora
 
 Keep WiFiAnalyzer running to test download capture. Rebuild and reload the extension after changing its source.
 
+## Workflow
+
+1. Pick or open an issue. While any issue titled `[P0]` is open, there are no new features, download sources or presentations.
+2. Create a branch from `main`. Don't commit to `main` directly.
+3. Make small commits that say what changed and why, and reference the issue (`Refs #n`). Use real commit times. End AI-assisted commits with the co-author trailer described in [CLAUDE.md](CLAUDE.md).
+4. Open a pull request, fill in the template, and put `Fixes #n` in it if it finishes the issue.
+5. Merge only when every check is green.
+
 ## Before opening a PR
 
 ```bash
 npm run lint
 npm run typecheck
-npm run format
+npm run format:check
 npm run test:unit
 npm run test:e2e:smoke
 ```
 
-CI runs these checks on every pull request, with formatting checked rather than applied — if it flags something, `npm run format` fixes it.
+If the format check flags something, `npm run format` fixes it.
 
-`main` takes changes by pull request only: direct pushes and force-pushes are rejected, and CI has to be green before a PR can merge.
+CI runs on every pull request to `main`, as three checks:
 
-Please describe how you checked your change manually (which URL/file size/interfaces you tried) in the PR description.
+- `ci`: lint, typecheck, unit tests and format check.
+- `E2E (smoke)`: the smoke tests on Linux, then a Linux package build.
+- `Windows torrent engine`: the torrent engine, sparse file and adapter binding tests on Windows.
+
+The full end-to-end suite runs nightly on Linux and Windows. `coursework/` and `docs/` are outside lint and the format check, and none of these checks test the coursework. Say in the PR how you checked changes there.
+
+In the PR description, say how you checked your change by hand (file size, type of server, kinds of connection). Link the evidence for each claim: a check run, a results table or a file diff. Leave out network names, IP addresses, phone identifiers and other private data.
+
+A claim that combining physical connections is faster needs at least a 15% gain over the best single connection in at least four of five paired runs. Report runs that were slower too.
 
 ## Unit tests
 
@@ -90,7 +106,9 @@ Tests build the app first; set `WIFIANALYZER_E2E_SKIP_BUILD=1` when `out/` is al
 
 ## Releasing
 
-A release ships WiFiAnalyzer for macOS (Apple silicon and Intel `.dmg`), Windows (one installer for x64 and ARM64) and Linux (AppImage, `.deb`, `.rpm` and `.tar.gz`, x86_64 and ARM64). The download page (`docs/`, served by GitHub Pages) reads them from the latest GitHub Release and labels each one from its file name (`docs/downloads.js`), so keep the naming in `electron-builder.yml` intact.
+This project has not published a release yet (as of 26 December 2026). The steps below describe what the release workflow is set up to do.
+
+A release ships WiFiAnalyzer for macOS (Apple silicon and Intel `.dmg`), Windows (one installer for x64 and ARM64) and Linux (AppImage, `.deb`, `.rpm` and `.tar.gz`, x86_64 and ARM64). The download page (`docs/`, made for GitHub Pages, which is not turned on for this repository yet) reads them from the latest GitHub Release and labels each one from its file name (`docs/downloads.js`), so keep the naming in `electron-builder.yml` intact.
 
 First bump the version and add its entry at the top of `docs/changelog.js`, in one PR. The entry becomes the release notes, and a tag without one stops before building.
 
@@ -123,9 +141,11 @@ Open a GitHub issue with:
 
 - Operating system and version
 - What you were downloading (URL if it's public, or roughly: file size, server type)
-- Which network interfaces were involved
+- Which kinds of network connection were involved (Wi-Fi, Ethernet, USB tether)
 - Console/error output if there was a crash
+
+Issues are public. Remove network names, IP addresses, phone identifiers and private links first.
 
 ## Ideas / feature requests
 
-Open an issue to discuss before writing a lot of code — happy to talk through approach first, especially for anything touching the chunking/resume logic.
+New features wait until the `[P0]` issues are closed. Open an issue to discuss before writing a lot of code — happy to talk through approach first, especially for anything touching the chunking/resume logic.

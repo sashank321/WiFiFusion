@@ -232,7 +232,9 @@ app.whenReady().then(async () => {
 
   // The macOS About window (WiFiAnalyzer › About WiFiAnalyzer); its copyright comes from electron-builder.yml.
   app.setAboutPanelOptions({
-    credits: 'Developed by Anmol Kapil.\nmacOS code signing provided by Dhananjay Bhosale.'
+    credits:
+      'Based on Plexo by Anmol Kapil (github.com/anmolkapil/plexo), under the MIT licence.\n' +
+      'This modified version is maintained by sashank321 (github.com/sashank321/WiFiFusion).'
   })
 
   // Applied before the window is created so the initial background/icon already match —

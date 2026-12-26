@@ -1,7 +1,7 @@
 appId: com.wifianalyzer.app
 productName: WiFiAnalyzer
 # Shown in the macOS About window and Finder's Get Info, and in the Windows file properties.
-copyright: Copyright © 2026 Anmol Kapil
+copyright: Copyright © 2026 Anmol Kapil (Plexo). Modified version maintained by sashank321.
 afterPack: scripts/check-torrent-package.mjs
 directories:
   buildResources: build
