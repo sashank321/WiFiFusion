@@ -2,38 +2,42 @@
 
 ## Reporting a vulnerability
 
-Please don't open a public issue for a security problem. Report it privately through GitHub instead: open the [Security tab](https://github.com/sashank321/WiFiFusion/security) and click **Report a vulnerability**. Only the maintainer can see the report.
+Please don't put the details of a security problem in a public issue. Open the [security advisories page](https://github.com/sashank321/WiFiFusion/security/advisories) and click **Report a vulnerability**, which only the maintainers can see.
+
+If that button isn't there, private reporting is not switched on yet. [Open an issue](https://github.com/sashank321/WiFiFusion/issues) that only asks for a private way to report, and leave out the details.
 
 A useful report includes:
 
 - what an attacker can do, and what they need first (a crafted link or file, a malicious website, code already running on the computer)
-- the steps or a small test that shows it, and the WiFiAnalyzer version and operating system
+- the steps or a small test that shows it, and the WiFiFusion version and operating system
 - a suggested fix, if you have one
 
 ## What to expect
 
-WiFiAnalyzer is maintained by one person, so these are aims rather than promises:
+This repository is maintained by [sashank321](https://github.com/sashank321). It is a modified copy of [Plexo](https://github.com/anmolkapil/plexo) by Anmol Kapil, who does not maintain this version or handle its reports. If a problem also affects Plexo itself, please report it to Plexo too.
+
+WiFiFusion is a small project, so these are aims rather than promises:
 
 - a reply within a week
 - an assessment, and a planned fix or an explanation, within a few weeks
-- a new release once it's fixed, which reaches users through automatic updates
+- a fix on the `main` branch, and in the next release
 
 The advisory is published once the fix has been released, with credit to you unless you'd rather stay anonymous. Please keep the details private until then.
 
 ## Supported versions
 
-Only the latest release gets security fixes. WiFiAnalyzer updates itself, so most people are already on it.
+Security fixes go to the `main` branch and the latest release, once there is one. Older versions don't get fixes.
 
 ## Scope
 
 In scope:
 
-- the WiFiAnalyzer app for macOS, Windows, and Linux, including its download, torrent, and update code
+- the WiFiFusion app for macOS, Windows, and Linux, including its download, torrent, and update code
 - the browser extension in `extension/`
 - the release workflows and build setup in this repository
 
 Out of scope:
 
-- the getwifianalyzer.app landing page, unless the problem affects people downloading WiFiAnalyzer
-- problems in a dependency that WiFiAnalyzer doesn't expose (please report those upstream)
-- a malicious server sending the wrong content for a link you chose to download, unless WiFiAnalyzer makes it worse (for example, by writing outside the folder you picked)
+- Plexo's own website, releases and repository (please report those to Plexo)
+- problems in a dependency that WiFiFusion doesn't expose (please report those upstream)
+- a malicious server sending the wrong content for a link you chose to download, unless WiFiFusion makes it worse (for example, by writing outside the folder you picked)
