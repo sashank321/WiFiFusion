@@ -113,15 +113,13 @@ function setUp(): void {
 }
 
 function createMenu(): void {
-  void api.contextMenus
-    .removeAll()
-    .then(() =>
-      api.contextMenus.create({
-        id: MENU_ID,
-        title: 'Download with WiFiAnalyzer',
-        contexts: ['link']
-      })
-    )
+  void api.contextMenus.removeAll().then(() =>
+    api.contextMenus.create({
+      id: MENU_ID,
+      title: 'Download with WiFiAnalyzer',
+      contexts: ['link']
+    })
+  )
 }
 
 api.runtime.onInstalled.addListener(setUp)
