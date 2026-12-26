@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test'
-import { planBlocks, planPieces } from '../src/main/download/plan'
-import { restoreBlocks, restorePieces, saveBlocks } from '../src/main/download/savedProgress'
-import type { HttpBlockState } from '../src/shared/types'
+import { describe, expect, test } from 'vitest'
+import { planBlocks, planPieces } from '../../src/main/download/plan'
+import { restoreBlocks, restorePieces, saveBlocks } from '../../src/main/download/savedProgress'
+import type { HttpBlockState } from '../../src/shared/types'
 
 // P. What a download's saved progress says, and what it's trusted to say when read back.
 
@@ -24,7 +24,7 @@ function inProgress(): HttpBlockState[] {
   return blocks
 }
 
-test.describe('saved progress', () => {
+describe('saved progress', () => {
   test('what is saved comes back: progress, attribution, and which blocks are done', () => {
     const restored = restoreBlocks(plan, saveBlocks(inProgress()))!
     expect(restored.map((block) => [block.status, block.bytesDownloaded])).toEqual([

@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test'
-import { applyDownloadUpdate } from '../src/shared/downloadUpdate'
+import { describe, expect, test } from 'vitest'
+import { applyDownloadUpdate } from '../../src/shared/downloadUpdate'
 import type {
   HttpBlockState,
   HttpDownloadUpdate,
   TorrentDownloadUpdate,
   TorrentPieceState
-} from '../src/shared/types'
+} from '../../src/shared/types'
 
 // O. How the window puts a download back together from the updates the main process sends: a
 // snapshot, then only the blocks that changed.
@@ -45,7 +45,7 @@ const update = (seq: number, blocks: HttpBlockState[], id = 'd1'): HttpDownloadU
 const full = (seq: number, id = 'd1'): HttpDownloadUpdate =>
   update(seq, [block(0), block(1), block(2), block(3)], id)
 
-test.describe('download updates', () => {
+describe('download updates', () => {
   test('changed blocks land on the ones already there', () => {
     const start = applyDownloadUpdate(null, full(1))
     const next = applyDownloadUpdate(start, update(2, [block(1, 50)]))!

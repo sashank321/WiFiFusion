@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test'
-import { describeError, linkRefused } from '../src/shared/errors'
-import type { HttpDownloadState } from '../src/shared/types'
-import { linkExpired } from '../src/renderer/src/utils/format'
+import { describe, expect, test } from 'vitest'
+import { describeError, linkRefused } from '../../src/shared/errors'
+import type { HttpDownloadState } from '../../src/shared/types'
+import { linkExpired } from '../../src/renderer/src/utils/format'
 
 const refused = (status: number): string =>
   `Unexpected status ${status} for range request (http://host/file.zip)`
@@ -9,7 +9,7 @@ const refused = (status: number): string =>
 const errorDownload = (error: string): HttpDownloadState =>
   ({ kind: 'http', status: 'error', error }) as HttpDownloadState
 
-test.describe('refused links @smoke', () => {
+describe('refused links', () => {
   for (const status of [401, 403, 404, 410, 416]) {
     test(`${status} during a transfer reads as a dead link`, () => {
       expect(describeError(refused(status))).toBe(

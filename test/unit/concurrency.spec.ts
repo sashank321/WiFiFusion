@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import {
   ConcurrencyController,
   DISK_PATIENCE_MS,
@@ -8,7 +8,7 @@ import {
   RECOVER_MS,
   type Action,
   type NetworkSnapshot
-} from '../src/main/download/concurrency'
+} from '../../src/main/download/concurrency'
 
 // M. How many streams each network runs. The controller is pure, so each rule is checked against
 // the exact situation it is for.
@@ -28,7 +28,7 @@ const network = (
   ...over
 })
 
-test.describe('stream count', () => {
+describe('stream count', () => {
   test('a slow link cannot take the whole expansion budget just because it is listed first', () => {
     const controller = new ConcurrencyController(MAX)
     const slow = network('phone', 8, { speedBytesPerSec: 100 })
@@ -364,7 +364,7 @@ test.describe('stream count', () => {
   })
 })
 
-test.describe('disk watch', () => {
+describe('disk watch', () => {
   test('reads the download as a whole, by the clock', () => {
     const watch = new DiskWatch()
     watch.landed(0)

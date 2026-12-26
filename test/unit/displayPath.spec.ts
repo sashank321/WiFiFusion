@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { toDisplayPath } from '../src/renderer/src/utils/format'
+import { expect, test } from 'vitest'
+import { toDisplayPath } from '../../src/renderer/src/utils/format'
 
 test("a download under home still shortens when the folder's accents differ", () => {
   const home = '/Users/caf\u00e9'

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import {
   applyChoice,
@@ -8,7 +8,7 @@ import {
   type DirNode,
   type FileNode,
   type TreeNode
-} from '../src/renderer/src/utils/torrentTree'
+} from '../../src/renderer/src/utils/torrentTree'
 
 // The torrent file list's tree: paths to folders, which rows show, and the tick on a folder.
 // Pure, so it's checked here rather than through the window.
@@ -25,7 +25,7 @@ function filesInOrder(tree: TreeNode[]): FileNode[] {
   return visibleRows(tree, new Set()).filter(isFile)
 }
 
-test.describe('torrent file tree', () => {
+describe('torrent file tree', () => {
   test('nested paths become nested folders, files keeping their indexes', () => {
     const tree = buildTree(
       files(['Show/Season 1/a.mkv', 'Show/Season 1/b.mkv', 'Show/Season 2/c.mkv', 'Show/note.txt'])

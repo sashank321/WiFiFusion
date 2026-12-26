@@ -1,12 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import {
   filterDownloadsByQuery,
   matchesSearch,
   normalizeSearchQuery,
   searchTokens
-} from '../src/shared/downloadSearch'
+} from '../../src/shared/downloadSearch'
 
-test.describe('download search @smoke', () => {
+describe('download search', () => {
   const sampleDownloads = [
     {
       fileName: 'Ubuntu-24.04-desktop-amd64.iso',

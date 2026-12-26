@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import {
   DEFAULT_MAX_BLOCK_BYTES,
@@ -8,7 +8,7 @@ import {
   planDownload,
   START_STREAMS_PER_NETWORK,
   startingStreams
-} from '../src/main/download/plan'
+} from '../../src/main/download/plan'
 
 // I. How a download is cut into blocks, and how many streams a network starts on them. Pure, so
 // it's checked over the whole input space instead of hand-picked sizes.
@@ -21,7 +21,7 @@ const splittable = fc.record({
   networkCount: fc.integer({ min: 1, max: 6 })
 })
 
-test.describe('download plan', () => {
+describe('download plan', () => {
   test('blocks tile the file exactly, within the size limits', () => {
     fc.assert(
       fc.property(splittable, (request) => {

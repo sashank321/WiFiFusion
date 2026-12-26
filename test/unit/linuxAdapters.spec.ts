@@ -1,9 +1,9 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { expect, test } from '@playwright/test'
-import { getLinuxAdapters } from '../src/main/network/linuxAdapters'
-import { carryOverDevicePreferences } from '../src/shared/networkPreferences'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { getLinuxAdapters } from '../../src/main/network/linuxAdapters'
+import { carryOverDevicePreferences } from '../../src/shared/networkPreferences'
 
 // A phone tethered over USB gets a new device name each time, so it's known by its USB serial.
 
@@ -26,16 +26,16 @@ async function addUsbAdapter(
   await symlink(interfaceDir, entry)
 }
 
-test.describe('USB network adapters on Linux @smoke', () => {
+// Reads Linux sysfs, built from symlinks.
+describe.skipIf(process.platform !== 'linux')('USB network adapters on Linux', () => {
   let root: string
   const adapters = (): ReturnType<typeof getLinuxAdapters> =>
     getLinuxAdapters(join(root, 'class/net'))
 
-  test.skip(process.platform !== 'linux', 'reads Linux sysfs')
-  test.beforeEach(async () => {
+  beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'wifianalyzer-sysfs-'))
   })
-  test.afterEach(() => rm(root, { recursive: true, force: true }))
+  afterEach(() => rm(root, { recursive: true, force: true }))
 
   test('an adapter takes the serial of the USB device behind it', async () => {
     await addUsbAdapter(root, 'enx8e1dfa42a7fe', '1-2', 'RZCX12KDXRY')
@@ -62,7 +62,7 @@ test.describe('USB network adapters on Linux @smoke', () => {
   })
 })
 
-test.describe('settings saved under a device name @smoke', () => {
+describe('settings saved under a device name', () => {
   const dongle = { id: 'usb:ABC', device: 'enxdongle' }
 
   test('move to the id the network now has', () => {

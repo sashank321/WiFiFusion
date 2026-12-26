@@ -1,7 +1,11 @@
-import { expect, test } from '@playwright/test'
-import { taskbarProgress, wantedBytes, type TaskbarDownload } from '../src/shared/taskbarProgress'
+import { describe, expect, test } from 'vitest'
+import {
+  taskbarProgress,
+  wantedBytes,
+  type TaskbarDownload
+} from '../../src/shared/taskbarProgress'
 
-test.describe('taskbar progress @smoke', () => {
+describe('taskbar progress', () => {
   test('nothing active clears the progress bar', () => {
     expect(taskbarProgress([])).toEqual({ progress: -1, mode: 'none' })
 

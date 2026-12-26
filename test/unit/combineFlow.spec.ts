@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import {
   CONTRIBUTING_FLOOR_BYTES_PER_SEC,
   EMPTY_FLOW,
@@ -7,11 +7,11 @@ import {
   trackFlow,
   type FlowChange,
   type FlowSample
-} from '../src/renderer/src/utils/combineFlow'
+} from '../../src/renderer/src/utils/combineFlow'
 
 // The combine diagram's arithmetic on its own: which step a network's path is drawn at, and when
 // a network counts as having joined or dropped out of the download. The screen itself is in
-// combineDiagram.spec.ts.
+// e2e/combineDiagram.spec.ts.
 
 const MiB = 1024 ** 2
 /** How often these runs feed the tracker: faster than the window hears about a download (every
@@ -43,7 +43,7 @@ function run(
   return changes
 }
 
-test.describe('combine diagram flow @smoke', () => {
+describe('combine diagram flow', () => {
   test('a path’s step follows its share of the total, in a few steps', () => {
     expect(flowStep(0.6, false), 'fetching nothing: still, whatever its share').toBe(0)
     expect(flowStep(0, true), 'fetching with no speed yet: the slowest flow').toBe(1)
