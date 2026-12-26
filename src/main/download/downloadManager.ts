@@ -1632,7 +1632,9 @@ export class DownloadManager {
         )
       }
       if (verdict === 'unknown') {
-        throw new Error('WiFiAnalyzer couldn’t check that link against what’s downloaded. Try again.')
+        throw new Error(
+          'WiFiAnalyzer couldn’t check that link against what’s downloaded. Try again.'
+        )
       }
     }
     if (!current()) throw new Error('The download changed while its new link was checked.')

@@ -191,7 +191,9 @@ test.describe('a torrent through the UI', () => {
       await tree.getByText('Season 1', { exact: true }).click()
       await wifianalyzer.expectNextDownload(treeSha([{ path: 'readme.txt', data: files[3] }]))
       await download.click()
-      const started = expectTorrent(await wifianalyzer.waitUntil((state) => state.kind === 'torrent'))
+      const started = expectTorrent(
+        await wifianalyzer.waitUntil((state) => state.kind === 'torrent')
+      )
       expect(started.files.selected).toEqual(indexesOf('Season 2/c.bin', 'readme.txt'))
 
       await page.getByRole('button', { name: /^2 of 4 files/ }).click()
@@ -376,7 +378,9 @@ test.describe('UI journeys @smoke', () => {
     await wifianalyzer.relaunch()
     // Listed under Finished; opened, it shows as it did when it finished.
     await wifianalyzer.page.getByRole('button', { name: `Open ${fileName}` }).click()
-    await expect(wifianalyzer.page.getByRole('button', { name: /Show in (Finder|folder)/ })).toBeVisible()
+    await expect(
+      wifianalyzer.page.getByRole('button', { name: /Show in (Finder|folder)/ })
+    ).toBeVisible()
   })
 })
 
@@ -453,7 +457,10 @@ test.describe('settings @smoke', () => {
     // of the default folder is baked into the test.
     const choices = async (): Promise<string> => {
       await wifianalyzer.newDownload()
-      const row = await wifianalyzer.page.getByText('Save to', { exact: true }).locator('..').innerText()
+      const row = await wifianalyzer.page
+        .getByText('Save to', { exact: true })
+        .locator('..')
+        .innerText()
       await wifianalyzer.page.keyboard.press('Escape')
       // Free space shows up when it's ready; only the folder is compared.
       return row.replace(/\s*\([^)]*free\)/, '')
@@ -487,7 +494,9 @@ test.describe('no networks', () => {
     await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toBeDisabled()
   })
 
-  test('a network appearing makes the list ready for downloads @smoke', async ({ wifianalyzer }) => {
+  test('a network appearing makes the list ready for downloads @smoke', async ({
+    wifianalyzer
+  }) => {
     await expect(wifianalyzer.page.getByText('No networks connected')).toBeVisible()
     // A manual scan is safe while the list stays empty. Once an interface appears, the
     // background monitor can remove this button before Playwright finishes clicking it.

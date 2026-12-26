@@ -75,8 +75,8 @@ function TelegramPanel({ onDone }: { onDone: () => void }): React.JSX.Element {
           </div>
         </div>
         <p className="mt-1.5 text-[12px] leading-[1.5] text-[var(--text-secondary)]">
-          WiFiAnalyzer is an unofficial Telegram client: signing in grants it full access to your account,
-          though it reads nothing but Saved Messages.
+          WiFiAnalyzer is an unofficial Telegram client: signing in grants it full access to your
+          account, though it reads nothing but Saved Messages.
         </p>
       </div>
       {auth === null ? (

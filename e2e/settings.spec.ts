@@ -17,7 +17,10 @@ async function stubNativeUi(
  * toDisplayPath), and on Windows the temp folder these tests run in is under home, so the full
  * path never appears there. What is saved is still the full path, which the tests below read
  * from app-settings.json where it matters. */
-async function shown(wifianalyzer: import('./fixtures').WiFiAnalyzerApp, folder: string): Promise<string> {
+async function shown(
+  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  folder: string
+): Promise<string> {
   const home = await wifianalyzer.evaluateMain(({ app }) => app.getPath('home'), null)
   return toDisplayPath(folder, home)
 }
@@ -42,7 +45,10 @@ test.describe('pinned default download location & settings preferences', () => {
     await expect(dialog).toBeHidden()
   })
 
-  test('pinned default download directory persists across relaunches', async ({ wifianalyzer, dirs }) => {
+  test('pinned default download directory persists across relaunches', async ({
+    wifianalyzer,
+    dirs
+  }) => {
     const customDir = join(dirs.dest, 'PinnedDownloads')
     await mkdir(customDir, { recursive: true })
     await stubNativeUi(wifianalyzer, customDir)
@@ -113,7 +119,10 @@ test.describe('pinned default download location & settings preferences', () => {
     await wifianalyzer.page.keyboard.press('Escape')
   })
 
-  test('changing default download directory updates the destination', async ({ wifianalyzer, dirs }) => {
+  test('changing default download directory updates the destination', async ({
+    wifianalyzer,
+    dirs
+  }) => {
     const customDir = join(dirs.dest, 'CustomDir')
     const secondDir = join(dirs.dest, 'SecondDir')
     await mkdir(customDir, { recursive: true })
@@ -138,7 +147,10 @@ test.describe('pinned default download location & settings preferences', () => {
     expect(saved.defaultDestinationDir).toBe(secondDir)
   })
 
-  test('a missing pinned folder falls back safely and can be changed', async ({ wifianalyzer, dirs }) => {
+  test('a missing pinned folder falls back safely and can be changed', async ({
+    wifianalyzer,
+    dirs
+  }) => {
     const missingDir = join(dirs.dest, 'unplugged')
 
     await wifianalyzer.api.updateSettings({
@@ -164,7 +176,10 @@ test.describe('pinned default download location & settings preferences', () => {
     await settingsDialog.getByRole('button', { name: 'Cancel' }).click()
   })
 
-  test('pinned default folder can be unpinned with Reset to default', async ({ wifianalyzer, dirs }) => {
+  test('pinned default folder can be unpinned with Reset to default', async ({
+    wifianalyzer,
+    dirs
+  }) => {
     const customDir = join(dirs.dest, 'PinnedToUnpin')
     await mkdir(customDir, { recursive: true })
     await wifianalyzer.api.updateSettings({ defaultDestinationDir: customDir })

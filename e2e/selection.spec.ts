@@ -17,7 +17,10 @@ async function chooseMore(page: Page, name: string | RegExp): Promise<void> {
   await page.getByRole('menuitem', { name }).click()
 }
 
-async function stubTrash(wifianalyzer: import('./fixtures').WiFiAnalyzerApp, destination: string): Promise<void> {
+async function stubTrash(
+  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  destination: string
+): Promise<void> {
   await mkdir(destination)
   await wifianalyzer.evaluateMain(({ shell }, dest) => {
     shell.trashItem = async (path: string): Promise<void> => {
@@ -404,7 +407,9 @@ test('search box maintains minimum usable width at 720px minimum window width wi
   })
   // The window reads the schedule when it loads, so reload it to show the schedule button.
   await wifianalyzer.page.reload()
-  await expect(wifianalyzer.page.getByRole('button', { name: 'Download schedule enabled' })).toBeVisible()
+  await expect(
+    wifianalyzer.page.getByRole('button', { name: 'Download schedule enabled' })
+  ).toBeVisible()
 
   const origin = await serve({ size: 24 * BLOCK })
   const reached = origin.hold(6 * BLOCK)

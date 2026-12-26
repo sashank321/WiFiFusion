@@ -73,7 +73,11 @@ test.describe('persisted state on disk @smoke', () => {
     return { id, origin }
   }
 
-  test('a corrupt manifest does not stop the app from starting', async ({ wifianalyzer, serve, dirs }) => {
+  test('a corrupt manifest does not stop the app from starting', async ({
+    wifianalyzer,
+    serve,
+    dirs
+  }) => {
     const { id } = await pausedDownload(wifianalyzer, serve)
     await wifianalyzer.quit()
     await writeFile(join(dirs.userData, 'downloads', id, 'manifest.json'), 'not json {')

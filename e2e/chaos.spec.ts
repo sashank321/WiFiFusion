@@ -22,7 +22,9 @@ import { isProbe, Origin, type Fault } from './origin'
 // WIFIANALYZER_CHAOS_RUNS sets how many sequences to try (default 5; nightly runs more).
 
 const RUNS = Number(process.env.WIFIANALYZER_CHAOS_RUNS ?? 5)
-const SEED = process.env.WIFIANALYZER_CHAOS_SEED ? Number(process.env.WIFIANALYZER_CHAOS_SEED) : undefined
+const SEED = process.env.WIFIANALYZER_CHAOS_SEED
+  ? Number(process.env.WIFIANALYZER_CHAOS_SEED)
+  : undefined
 const SIZE = 48 * BLOCK
 
 interface Model {
@@ -150,7 +152,10 @@ test('any sequence of pauses, crashes and faults still ends in the exact file @c
           bytesPerSecond: 512 * 1024
         }).start()
         // Kept automatic across the relaunches a crash or a quit brings.
-        const app = new WiFiAnalyzerApp(dirs, connections === 'auto' ? { WIFIANALYZER_E2E_STREAMS: '' } : {})
+        const app = new WiFiAnalyzerApp(
+          dirs,
+          connections === 'auto' ? { WIFIANALYZER_E2E_STREAMS: '' } : {}
+        )
         const real: Real = { app, origin, id: '', faults: [] }
         origin.setRule(({ range }) => (range && !isProbe(range) ? real.faults.shift() : undefined))
 

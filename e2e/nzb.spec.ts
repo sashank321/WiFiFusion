@@ -145,7 +145,9 @@ async function httpProxy(): Promise<{
 }
 
 test.describe('NZB downloads', () => {
-  test('an NZB’s files, decoded byte for byte into their folder @smoke', async ({ wifianalyzer }) => {
+  test('an NZB’s files, decoded byte for byte into their folder @smoke', async ({
+    wifianalyzer
+  }) => {
     const server = await newsServer()
     await useServer(wifianalyzer, server)
 
@@ -221,7 +223,9 @@ test.describe('NZB downloads', () => {
     }
   })
 
-  test('articles the server doesn’t have are left as gaps, and counted', async ({ wifianalyzer }) => {
+  test('articles the server doesn’t have are left as gaps, and counted', async ({
+    wifianalyzer
+  }) => {
     const server = await newsServer({
       missing: (article) => article.file === 0 && (article.number === 3 || article.number === 7)
     })
@@ -573,7 +577,9 @@ test.describe('NZB downloads', () => {
     const server = await newsServer({ delayMs: 5 })
     await useServer(wifianalyzer, server, { connections: 4 })
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha(), { networks: ['a', 'b'] })
+    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha(), {
+      networks: ['a', 'b']
+    })
     const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
     const from = new Set(server.served.map((article) => article.from))
     expect(from).toEqual(new Set(['127.0.0.1', LAN_ADDRESS]))
@@ -607,7 +613,9 @@ test.describe('Backup news server', () => {
   const lacking = (article: { file: number; number: number }): boolean =>
     article.file === 0 && (article.number === 3 || article.number === 7)
 
-  test('articles the news server doesn’t have come from the backup server', async ({ wifianalyzer }) => {
+  test('articles the news server doesn’t have come from the backup server', async ({
+    wifianalyzer
+  }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer()
     await useServer(wifianalyzer, main)
@@ -627,7 +635,9 @@ test.describe('Backup news server', () => {
     expect(askedFor(backup).size).toBe(2)
     // The complete screen says so too, not only the downloading one.
     await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
-    await expect(wifianalyzer.page.getByText('2 articles came from the backup server.')).toBeVisible()
+    await expect(
+      wifianalyzer.page.getByText('2 articles came from the backup server.')
+    ).toBeVisible()
   })
 
   test('an article neither server has counts as missing', async ({ wifianalyzer }) => {
@@ -646,7 +656,9 @@ test.describe('Backup news server', () => {
     expect(done.blocks.filter((block) => block.status === 'missing')).toHaveLength(1)
   })
 
-  test('the backup server isn’t connected to while nothing is missing', async ({ wifianalyzer }) => {
+  test('the backup server isn’t connected to while nothing is missing', async ({
+    wifianalyzer
+  }) => {
     const main = await newsServer()
     const backup = await newsServer()
     await useServer(wifianalyzer, main)
@@ -958,7 +970,9 @@ test.describe('Usenet settings', () => {
     // Paused and resumed while off, it fails before it connects.
     await wifianalyzer.api.pauseDownload(id)
     await wifianalyzer.api.resumeDownload(id)
-    await expect.poll(async () => (await wifianalyzer.byId(id))?.status, { timeout: 10_000 }).toBe('error')
+    await expect
+      .poll(async () => (await wifianalyzer.byId(id))?.status, { timeout: 10_000 })
+      .toBe('error')
     expect((await wifianalyzer.byId(id))?.error).toMatch(/Usenet downloads are off/)
     expect(server.served.length).toBe(served)
 
@@ -989,7 +1003,9 @@ test.describe('Usenet settings', () => {
       await nzbOnDisk(server, 'First.Release.nzb'),
       server.expectedSha()
     )
-    await wifianalyzer.waitUntil((state) => state.id === running && countDone(expectNzb(state)) >= 2)
+    await wifianalyzer.waitUntil(
+      (state) => state.id === running && countDone(expectNzb(state)) >= 2
+    )
     const queued = await wifianalyzer.start(
       await nzbOnDisk(server, 'Second.Release.nzb'),
       server.expectedSha()
@@ -1103,7 +1119,10 @@ test.describe('Backup server settings', () => {
       JSON.stringify({ host: '127.0.0.1', port: main.port, tls: false, connections: 3 })
     )
     await wifianalyzer.relaunch()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({ host: '127.0.0.1', connections: 3 })
+    expect(await wifianalyzer.api.usenetServer()).toMatchObject({
+      host: '127.0.0.1',
+      connections: 3
+    })
     expect((await wifianalyzer.api.usenetServer())?.backup).toBeUndefined()
 
     const dialog = await openUsenetPage(wifianalyzer)
@@ -1290,7 +1309,9 @@ test.describe('NZB repair and unpacking', () => {
 
     await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
     await expect(
-      wifianalyzer.page.getByText('2 missing articles repaired with the .par2 files, then unpacked.')
+      wifianalyzer.page.getByText(
+        '2 missing articles repaired with the .par2 files, then unpacked.'
+      )
     ).toBeVisible()
   })
 
@@ -1314,7 +1335,9 @@ test.describe('NZB repair and unpacking', () => {
     )
   })
 
-  test('a 7-Zip archive in volumes is unpacked, its volumes tidied away', async ({ wifianalyzer }) => {
+  test('a 7-Zip archive in volumes is unpacked, its volumes tidied away', async ({
+    wifianalyzer
+  }) => {
     test.skip(!SEVEN_ZIP, 'needs 7-Zip')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', '-v60k', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
@@ -1489,7 +1512,9 @@ test.describe('NZB repair and unpacking, RAR', () => {
       expect((await readdir(done.destinationPath)).sort()).toEqual([name])
 
       await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
-      await expect(wifianalyzer.page.getByText(/is password-protected, which WiFiAnalyzer can’t/)).toBeVisible()
+      await expect(
+        wifianalyzer.page.getByText(/is password-protected, which WiFiAnalyzer can’t/)
+      ).toBeVisible()
     })
   }
 })
@@ -1514,7 +1539,9 @@ test.describe('NZB repair and unpacking without the tools', () => {
     expect(done.postProcess?.note).toMatch(/Install par2/)
     await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
     await expect(
-      wifianalyzer.page.getByText(/Install par2 \(par2cmdline\) and WiFiAnalyzer repairs downloads like this/)
+      wifianalyzer.page.getByText(
+        /Install par2 \(par2cmdline\) and WiFiAnalyzer repairs downloads like this/
+      )
     ).toBeVisible()
   })
 })
@@ -1533,7 +1560,10 @@ test.describe('NZB unpacking, cancelled', () => {
   // A 7-Zip that prints how far it got, then waits to be killed (e2e/tools/slow/7z).
   const pidFile = join(tmpdir(), `wifianalyzer-slow-7z-${process.pid}.pid`)
   test.use({
-    appEnv: { PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'), WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile }
+    appEnv: {
+      PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'),
+      WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile
+    }
   })
 
   test('shows the stage, and cancelling kills the tool', async ({ wifianalyzer }) => {
@@ -1563,10 +1593,15 @@ test.describe('NZB unpacking, cancelled', () => {
 test.describe('NZB unpacking, stopped by a quit', () => {
   const pidFile = join(tmpdir(), `wifianalyzer-slow-7z-quit-${process.pid}.pid`)
   test.use({
-    appEnv: { PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'), WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile }
+    appEnv: {
+      PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'),
+      WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile
+    }
   })
 
-  test('the tool goes with WiFiAnalyzer, and the download unpacks on Resume', async ({ wifianalyzer }) => {
+  test('the tool goes with WiFiAnalyzer, and the download unpacks on Resume', async ({
+    wifianalyzer
+  }) => {
     test.skip(process.platform === 'win32' || !SEVEN_ZIP, 'needs 7-Zip and a shell')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
@@ -1593,7 +1628,9 @@ test.describe('NZB unpacking, stopped by a quit', () => {
     expect(done.postProcess).toMatchObject({ unpacked: true })
   })
 
-  test('stopped once unpacked, it only deletes the archives on Resume', async ({ wifianalyzer }) => {
+  test('stopped once unpacked, it only deletes the archives on Resume', async ({
+    wifianalyzer
+  }) => {
     test.skip(process.platform === 'win32', 'the stand-in is a shell script')
     const server = await newsServer({
       files: [{ name: 'Test.Release.7z', data: seededBytes(40 * KB, 72) }]
@@ -1610,7 +1647,8 @@ test.describe('NZB unpacking, stopped by a quit', () => {
     // As a quit right after the last move leaves it: unpacked and saved, the archive still there.
     const folder = unpacking.destinationPath
     for (const name of await readdir(folder)) {
-      if (name.startsWith('.wifianalyzer-unpack-')) await rm(join(folder, name), { recursive: true })
+      if (name.startsWith('.wifianalyzer-unpack-'))
+        await rm(join(folder, name), { recursive: true })
     }
     await writeFile(join(folder, 'movie.mkv'), CONTENT[0].data)
     const manifestPath = join(wifianalyzer.dirs.userData, 'downloads', id, 'manifest.json')
@@ -1626,7 +1664,9 @@ test.describe('NZB unpacking, stopped by a quit', () => {
     expect(await readdir(folder)).toEqual(['movie.mkv'])
   })
 
-  test('an unpack cut short by a quit isn’t resumed while Usenet is off', async ({ wifianalyzer }) => {
+  test('an unpack cut short by a quit isn’t resumed while Usenet is off', async ({
+    wifianalyzer
+  }) => {
     test.skip(process.platform === 'win32' || !SEVEN_ZIP, 'needs 7-Zip and a shell')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
@@ -1661,7 +1701,11 @@ test.describe('NZB unpacking, stopped by a quit', () => {
 
   /** Leaves `id` as a crash in the middle of unpacking would: its stage saved, a staging folder
    * with half a file in it, and one file already moved into the download's folder. */
-  async function crashedWhileUnpacking(wifianalyzer: WiFiAnalyzerApp, id: string, folder: string): Promise<void> {
+  async function crashedWhileUnpacking(
+    wifianalyzer: WiFiAnalyzerApp,
+    id: string,
+    folder: string
+  ): Promise<void> {
     await mkdir(join(folder, '.wifianalyzer-unpack-crash'))
     await writeFile(join(folder, '.wifianalyzer-unpack-crash', 'info.txt'), 'half')
     await writeFile(join(folder, 'movie.mkv'), 'moved before the crash')
@@ -1699,7 +1743,9 @@ test.describe('NZB unpacking, stopped by a quit', () => {
     // The tree check: no staging folder, no "movie (2).mkv", the real movie.mkv.
   })
 
-  test('cancelled after a crash mid-unpack, nothing of the download is left', async ({ wifianalyzer }) => {
+  test('cancelled after a crash mid-unpack, nothing of the download is left', async ({
+    wifianalyzer
+  }) => {
     test.skip(process.platform === 'win32', 'the stand-in is a shell script')
     const server = await newsServer({
       files: [{ name: 'Test.Release.7z', data: seededBytes(40 * KB, 73) }]

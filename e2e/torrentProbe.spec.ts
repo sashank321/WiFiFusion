@@ -150,7 +150,9 @@ test.describe('getting a torrent in', () => {
     test('a magnet link with no trackers and no DHT gives up at once', async ({ wifianalyzer }) => {
       const magnet = `magnet:?xt=urn:btih:${'ab'.repeat(20)}&dn=nothing`
       const started = Date.now()
-      await expect(wifianalyzer.api.probeUrl(magnet)).rejects.toThrow(/Couldn’t find anyone sharing/)
+      await expect(wifianalyzer.api.probeUrl(magnet)).rejects.toThrow(
+        /Couldn’t find anyone sharing/
+      )
       // Well inside the 3-minute wait for peers: there was nothing to wait for.
       expect(Date.now() - started).toBeLessThan(10_000)
     })

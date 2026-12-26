@@ -48,7 +48,10 @@ test.describe('racing a slow block', () => {
     ).toBe(true)
   })
 
-  test('the slow holder can win, and then the hedge is dropped', async ({ wifianalyzer, serve }) => {
+  test('the slow holder can win, and then the hedge is dropped', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: BLOCKS * BLOCK })
     // The holder is slowish (about 1.6 s for the block); the hedge is slower still.
     origin.setRule(
@@ -126,7 +129,9 @@ test.describe('splitting a block at the end', () => {
   // whichever stream frees first, about 8 s in, and alone would take 8 s more.
   const SIZE = 5 * MIB
   const LAST = 4 * MIB
-  test.use({ appEnv: { WIFIANALYZER_E2E_BLOCK_BYTES: String(MIB), WIFIANALYZER_E2E_SILENT_MS: '1000' } })
+  test.use({
+    appEnv: { WIFIANALYZER_E2E_BLOCK_BYTES: String(MIB), WIFIANALYZER_E2E_SILENT_MS: '1000' }
+  })
 
   const lastBlock = (origin: Origin): LoggedRequest[] =>
     origin.chunkRequests().filter((r) => r.range && r.range.start >= LAST)

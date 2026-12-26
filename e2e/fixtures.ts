@@ -241,9 +241,9 @@ export class WiFiAnalyzerApp {
       (...args: unknown[]) =>
         this.page.evaluate(
           ([method, params]) =>
-            (window.wifianalyzer as unknown as Record<string, (...a: unknown[]) => unknown>)[method](
-              ...params
-            ),
+            (window.wifianalyzer as unknown as Record<string, (...a: unknown[]) => unknown>)[
+              method
+            ](...params),
           [name, args] as const
         )
   })

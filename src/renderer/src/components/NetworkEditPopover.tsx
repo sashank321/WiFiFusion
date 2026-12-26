@@ -358,8 +358,8 @@ export function NetworkEditPopover({
                 )}
               {noKeychain && proxyType !== 'socks4' && (proxyPassword !== '' || savedPassword) && (
                 <p className="font-sans text-[10.5px] leading-snug text-muted-foreground">
-                  This computer has no keychain WiFiAnalyzer can use, so the password is kept only until
-                  WiFiAnalyzer quits.
+                  This computer has no keychain WiFiAnalyzer can use, so the password is kept only
+                  until WiFiAnalyzer quits.
                 </p>
               )}
             </div>

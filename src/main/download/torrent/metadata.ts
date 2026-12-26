@@ -132,7 +132,10 @@ export async function fetchMagnetMetadata(magnet: string): Promise<Uint8Array> {
   current = lookup
   lookup.metadata = new Promise<Uint8Array>((resolve, reject) => {
     // Deselected: only the metadata is wanted, none of the files.
-    const torrent = client.add(magnet, { path: join(tmpdir(), 'wifianalyzer-magnet'), deselect: true })
+    const torrent = client.add(magnet, {
+      path: join(tmpdir(), 'wifianalyzer-magnet'),
+      deselect: true
+    })
     let done = false
     // Set while it keeps looking after a first search that found no one.
     let lookingLonger: { giveUp: NodeJS.Timeout; searchAgain: NodeJS.Timeout } | null = null

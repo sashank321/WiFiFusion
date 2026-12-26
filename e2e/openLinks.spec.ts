@@ -21,16 +21,21 @@ async function aTorrentFile(): Promise<string> {
   }
 }
 
-const linkField = (wifianalyzer: WiFiAnalyzerApp): Locator => wifianalyzer.page.getByRole('textbox', { name: 'Link' })
+const linkField = (wifianalyzer: WiFiAnalyzerApp): Locator =>
+  wifianalyzer.page.getByRole('textbox', { name: 'Link' })
 
 test.describe('links handed over by the OS', () => {
-  test('a .torrent on the command line (Windows, Linux) fills in the link', async ({ wifianalyzer }) => {
+  test('a .torrent on the command line (Windows, Linux) fills in the link', async ({
+    wifianalyzer
+  }) => {
     const path = await aTorrentFile()
     await wifianalyzer.quit()
     await wifianalyzer.launch({}, [path])
 
     await expect(linkField(wifianalyzer)).toHaveValue(path)
-    await expect(wifianalyzer.page.getByRole('group', { name: 'Files' })).toBeVisible({ timeout: 15_000 })
+    await expect(wifianalyzer.page.getByRole('group', { name: 'Files' })).toBeVisible({
+      timeout: 15_000
+    })
     // Shown, not started.
     expect(await wifianalyzer.current()).toBeNull()
   })
@@ -40,7 +45,11 @@ test.describe('links handed over by the OS', () => {
   }) => {
     const electronBinary = createRequire(__filename)('electron') as string
     const second = spawn(electronBinary, electronArgs(PROJECT_ROOT, [MAGNET]), {
-      env: { ...process.env, WIFIANALYZER_USER_DATA: wifianalyzer.dirs.userData, WIFIANALYZER_E2E_HIDE_WINDOW: '1' },
+      env: {
+        ...process.env,
+        WIFIANALYZER_USER_DATA: wifianalyzer.dirs.userData,
+        WIFIANALYZER_E2E_HIDE_WINDOW: '1'
+      },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     const output: string[] = []

@@ -69,7 +69,9 @@ test('scheduled intent survives restart, while expiration stays blocked until di
   serve
 }) => {
   await clock(wifianalyzer, at(1, 8))
-  await wifianalyzer.api.updateSettings({ downloadSchedule: { ...schedule, endDate: '2000-01-02' } })
+  await wifianalyzer.api.updateSettings({
+    downloadSchedule: { ...schedule, endDate: '2000-01-02' }
+  })
   const origin = await serve({ size: 16 * BLOCK })
   const id = await wifianalyzer.start(origin.url(), origin.sha256)
   await wifianalyzer.relaunch()
@@ -161,7 +163,9 @@ test('the order Start next gives a scheduled queue survives a crash and restart'
   serve
 }) => {
   await clock(wifianalyzer, at(1, 8))
-  await wifianalyzer.api.updateSettings({ downloadSchedule: { ...schedule, endDate: '2000-01-02' } })
+  await wifianalyzer.api.updateSettings({
+    downloadSchedule: { ...schedule, endDate: '2000-01-02' }
+  })
   const { origins, ids, firstToStart } = await queueWhileClosed(wifianalyzer, serve, (ids) =>
     wifianalyzer.api.startNext(ids[2])
   )
@@ -182,7 +186,9 @@ test('the order Move down gives a scheduled queue survives a crash and restart',
   serve
 }) => {
   await clock(wifianalyzer, at(1, 8))
-  await wifianalyzer.api.updateSettings({ downloadSchedule: { ...schedule, endDate: '2000-01-02' } })
+  await wifianalyzer.api.updateSettings({
+    downloadSchedule: { ...schedule, endDate: '2000-01-02' }
+  })
   // The first moves down a place, so the second starts first.
   const { origins, ids, firstToStart } = await queueWhileClosed(wifianalyzer, serve, (ids) =>
     wifianalyzer.api.moveInQueue(ids[0], 1)
@@ -201,16 +207,24 @@ test('the order Move down gives a scheduled queue survives a crash and restart',
 async function openSchedule(wifianalyzer: WiFiAnalyzerApp): Promise<void> {
   await wifianalyzer.page.getByRole('button', { name: /^\d+ networks?/ }).click()
   await wifianalyzer.page.getByRole('button', { name: 'Speed & data limits', exact: true }).click()
-  await wifianalyzer.page.getByRole('region', { name: 'Download schedule' }).scrollIntoViewIfNeeded()
+  await wifianalyzer.page
+    .getByRole('region', { name: 'Download schedule' })
+    .scrollIntoViewIfNeeded()
 }
 
-async function chooseTime(wifianalyzer: WiFiAnalyzerApp, label: string, time: string): Promise<void> {
+async function chooseTime(
+  wifianalyzer: WiFiAnalyzerApp,
+  label: string,
+  time: string
+): Promise<void> {
   const [hour, minute] = time.split(':')
   for (const [part, value] of [
     ['hour', hour],
     ['minute', minute]
   ]) {
-    await wifianalyzer.page.getByRole('spinbutton', { name: `${label} ${part}`, exact: true }).fill(value)
+    await wifianalyzer.page
+      .getByRole('spinbutton', { name: `${label} ${part}`, exact: true })
+      .fill(value)
   }
 }
 
@@ -295,7 +309,9 @@ test('schedule dialog saves, cancels edits, validates times, and restores settin
   ).toBeHidden()
 })
 
-test('an overnight schedule remains usable at the minimum window size', async ({ wifianalyzer }) => {
+test('an overnight schedule remains usable at the minimum window size', async ({
+  wifianalyzer
+}) => {
   await wifianalyzer.evaluateMain(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
     window.setSize(720, 620)
@@ -366,7 +382,9 @@ test('quitting during the cutoff saves progress and leaves the restored queue st
   serve
 }) => {
   await clock(wifianalyzer, at(1, 0))
-  await wifianalyzer.api.updateSettings({ downloadSchedule: { ...schedule, endDate: '2000-01-02' } })
+  await wifianalyzer.api.updateSettings({
+    downloadSchedule: { ...schedule, endDate: '2000-01-02' }
+  })
   const origin = await serve({ size: 24 * BLOCK })
   const held = origin.hold(4 * BLOCK)
   const id = await wifianalyzer.start(origin.url(), origin.sha256)

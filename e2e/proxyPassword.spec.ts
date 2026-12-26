@@ -63,7 +63,8 @@ function canSeal(wifianalyzer: WiFiAnalyzerApp): Promise<boolean> {
   )
 }
 
-const settingsFile = (wifianalyzer: WiFiAnalyzerApp): string => join(wifianalyzer.dirs.userData, 'app-settings.json')
+const settingsFile = (wifianalyzer: WiFiAnalyzerApp): string =>
+  join(wifianalyzer.dirs.userData, 'app-settings.json')
 
 /** The network preferences the window was given at launch. */
 function windowPreferences(wifianalyzer: WiFiAnalyzerApp): Promise<NetworkPreferences> {
@@ -174,7 +175,9 @@ test.describe('proxy passwords', () => {
         networkPreferences: { a: { proxy: { ...proxyAt(first.port), password: SECRET } } }
       })
       // Pointed at another proxy with the password left empty, as the form sends it: dropped.
-      await wifianalyzer.api.updateSettings({ networkPreferences: { a: { proxy: proxyAt(other.port) } } })
+      await wifianalyzer.api.updateSettings({
+        networkPreferences: { a: { proxy: proxyAt(other.port) } }
+      })
       const saved = JSON.parse(await readFile(settingsFile(wifianalyzer), 'utf-8'))
       expect(saved.networkPreferences.a.proxy).toMatchObject({ port: other.port })
       expect(saved.networkPreferences.a.proxy.password).toBeUndefined()
@@ -206,7 +209,10 @@ test.describe('proxy passwords', () => {
 
 test.describe('the network’s proxy form', () => {
   test.beforeEach(async ({ wifianalyzer }) => {
-    test.skip(!(await canSeal(wifianalyzer)), 'needs a keychain to keep the password across a launch')
+    test.skip(
+      !(await canSeal(wifianalyzer)),
+      'needs a keychain to keep the password across a launch'
+    )
     await wifianalyzer.api.updateSettings({
       networkPreferences: { a: { proxy: { ...proxyAt(8080), password: SECRET } } }
     })
@@ -227,7 +233,9 @@ test.describe('the network’s proxy form', () => {
     await form.getByRole('button', { name: 'Done' }).click()
     await expect(form).toBeHidden()
     await expect.poll(() => savedProxy(wifianalyzer)).toMatchObject({ sealedPassword })
-    const preferences = JSON.parse(await readFile(settingsFile(wifianalyzer), 'utf-8')).networkPreferences
+    const preferences = JSON.parse(
+      await readFile(settingsFile(wifianalyzer), 'utf-8')
+    ).networkPreferences
     expect(preferences.a.customName).toBe('Office')
 
     await openProxyForm(wifianalyzer)
@@ -238,7 +246,9 @@ test.describe('the network’s proxy form', () => {
     await expect.poll(() => savedProxy(wifianalyzer)).toEqual({ ...proxyAt(8080) })
   })
 
-  test('drops the saved password when the host changes and none is typed', async ({ wifianalyzer }) => {
+  test('drops the saved password when the host changes and none is typed', async ({
+    wifianalyzer
+  }) => {
     const form = await openProxyForm(wifianalyzer)
     await form.getByLabel('Host / IP').fill('proxy.example.test')
     const password = form.getByLabel(/^Password/)

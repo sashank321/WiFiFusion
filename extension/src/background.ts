@@ -116,7 +116,11 @@ function createMenu(): void {
   void api.contextMenus
     .removeAll()
     .then(() =>
-      api.contextMenus.create({ id: MENU_ID, title: 'Download with WiFiAnalyzer', contexts: ['link'] })
+      api.contextMenus.create({
+        id: MENU_ID,
+        title: 'Download with WiFiAnalyzer',
+        contexts: ['link']
+      })
     )
 }
 
@@ -134,7 +138,10 @@ api.tabs.onCreated.addListener((tab) => {
 api.storage.onChanged.addListener(() => void showState())
 
 api.runtime.onMessage.addListener((message) => {
-  const { wakeWiFiAnalyzer, checkWiFiAnalyzer } = message as { wakeWiFiAnalyzer?: boolean; checkWiFiAnalyzer?: boolean }
+  const { wakeWiFiAnalyzer, checkWiFiAnalyzer } = message as {
+    wakeWiFiAnalyzer?: boolean
+    checkWiFiAnalyzer?: boolean
+  }
   if (checkWiFiAnalyzer) void showState()
   if (wakeWiFiAnalyzer) void wake().then((woke) => showState(woke ? 'ok' : 'closed'))
 })

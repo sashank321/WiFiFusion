@@ -20,11 +20,11 @@
 
 Controlled local paths, independently rate limited, demonstrated the following results. These measure file-transfer throughput against the fastest single source in the same test.
 
-| File | Faster only | Combined | Throughput gain |
-| --- | ---: | ---: | ---: |
-| 24 MiB, 4 + 3 MiB/s | 6.107 s | 3.520 s | 73.5% |
-| 128 MiB, 16 + 4 MiB/s | 8.431 s | 7.292 s | 15.6% |
-| 758 MiB, 16 + 8 MiB/s | 47.647 s | 31.986 s | 49.0% |
+| File                  | Faster only | Combined | Throughput gain |
+| --------------------- | ----------: | -------: | --------------: |
+| 24 MiB, 4 + 3 MiB/s   |     6.107 s |  3.520 s |           73.5% |
+| 128 MiB, 16 + 4 MiB/s |     8.431 s |  7.292 s |           15.6% |
+| 758 MiB, 16 + 8 MiB/s |    47.647 s | 31.986 s |           49.0% |
 
 The recorded December 12 targeted run passed 53 tests; a separate 92-test run and the opt-in 758 MiB test passed. Earlier runs exposed recovery and redundant-request failures. Run a fresh build and regression suite after additional changes. The 281 MB physical Wi-Fi/USB pilot had one paired gain of 33.5% and one loss of 22.8%; USB connectivity interrupted another run. Repeat the three-mode physical benchmark with a stable tether before claiming a repeatable physical gain of 15%.
 
@@ -43,13 +43,13 @@ npm run test:e2e -- e2e/scheduler.spec.ts e2e/quickDownload.spec.ts e2e/liveNetw
 
 These were short tests on one laptop (Intel AX211) and one Android phone. Speeds varied a lot between runs.
 
-| Approach | Result |
-| --- | --- |
-| Wi-Fi Direct to the phone on the laptop's single adapter | Works, but 21.7 Mbps combined against 25.3 Mbps for home Wi-Fi alone. The two links used different channels |
-| USB tethering, test script | Median 30.2 Mbps combined against 21.0 Mbps alone; faster in two of three rounds |
-| USB tethering, desktop app | One combined run at 29.8 Mbps; Wi-Fi-only runs at 23.1 and 26.3 Mbps |
-| Phone as a proxy over the same home Wi-Fi | Works without a cable. Speed gain **not measured**: mobile data was only about 1-7 Mbps that evening |
-| The same proxy idea with a simulated phone, desktop app | 9.1 s against 13.5 s for 40 MB. The file was also correct when the phone path died, froze or was unreachable |
+| Approach                                                 | Result                                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Wi-Fi Direct to the phone on the laptop's single adapter | Works, but 21.7 Mbps combined against 25.3 Mbps for home Wi-Fi alone. The two links used different channels  |
+| USB tethering, test script                               | Median 30.2 Mbps combined against 21.0 Mbps alone; faster in two of three rounds                             |
+| USB tethering, desktop app                               | One combined run at 29.8 Mbps; Wi-Fi-only runs at 23.1 and 26.3 Mbps                                         |
+| Phone as a proxy over the same home Wi-Fi                | Works without a cable. Speed gain **not measured**: mobile data was only about 1-7 Mbps that evening         |
+| The same proxy idea with a simulated phone, desktop app  | 9.1 s against 13.5 s for 40 MB. The file was also correct when the phone path died, froze or was unreachable |
 
 Next step: repeat the phone proxy test when mobile data reaches 8 Mbps, using `tools/two-link-test.py`. Pass mark: 15% faster, in at least four of five pairs. If it passes, build a one-tap Android helper app. The research brief is in `docs/CABLE_FREE_RESEARCH_PROMPT.md`.
 

@@ -45,7 +45,9 @@ test.describe('probe redirect limits @smoke', () => {
         const remaining = Number(/^\/hop\/(\d+)$/.exec(requestPath)?.[1] ?? 0)
         return remaining > 0 ? { redirect: `/hop/${remaining - 1}` } : 'ok'
       })
-      await expect(wifianalyzer.api.probeUrl(origin.url(path))).rejects.toThrow(/Too many redirects/)
+      await expect(wifianalyzer.api.probeUrl(origin.url(path))).rejects.toThrow(
+        /Too many redirects/
+      )
     })
   }
 

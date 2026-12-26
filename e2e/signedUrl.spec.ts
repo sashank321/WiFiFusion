@@ -45,7 +45,10 @@ test('a signed URL that expires mid-download is refreshed from the link it came 
   expect(startRequests(origin)).toBe(2)
 })
 
-test('a signed URL that expired while paused is refreshed on resume', async ({ wifianalyzer, serve }) => {
+test('a signed URL that expired while paused is refreshed on resume', async ({
+  wifianalyzer,
+  serve
+}) => {
   const origin = await serve({ size: SIZE, bytesPerSecond: 512 * 1024 })
   const link = signedLink(origin)
   const id = await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 2 })
@@ -72,7 +75,9 @@ test('the link it came from is kept across a relaunch', async ({ wifianalyzer, s
 
   expect((await wifianalyzer.currentHttp())?.status).toBe('paused')
   await wifianalyzer.api.resumeDownload(id)
-  expect((await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)).status).toBe('completed')
+  expect((await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)).status).toBe(
+    'completed'
+  )
   expect(startRequests(origin)).toBe(2)
 })
 
@@ -102,7 +107,9 @@ test.describe('a signed URL that expires while the last block is split', () => {
   const MIB = 1024 * 1024
   const SPLIT_SIZE = 5 * MIB
   const LAST = 4 * MIB
-  test.use({ appEnv: { WIFIANALYZER_E2E_BLOCK_BYTES: String(MIB), WIFIANALYZER_E2E_SILENT_MS: '1000' } })
+  test.use({
+    appEnv: { WIFIANALYZER_E2E_BLOCK_BYTES: String(MIB), WIFIANALYZER_E2E_SILENT_MS: '1000' }
+  })
 
   test('the split part is fetched from the fresh URL, and nothing twice', async ({
     wifianalyzer,

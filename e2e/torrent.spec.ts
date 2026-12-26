@@ -113,9 +113,13 @@ test.describe('choosing files', () => {
       })
     }
 
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent), shaOf([files[1], files[3]]), {
-      selectedFiles: [1, 3]
-    })
+    const id = await wifianalyzer.start(
+      await torrentFileOnDisk(torrent),
+      shaOf([files[1], files[3]]),
+      {
+        selectedFiles: [1, 3]
+      }
+    )
     await wifianalyzer.waitUntil((state) => state.bytesDownloaded >= 1 * MB, 30_000)
     const before = await wifianalyzer.currentTorrent()
     await wifianalyzer.relaunch()
@@ -143,9 +147,13 @@ test.describe('choosing files', () => {
     }
 
     // a and b chosen, then b swapped for c before either is near done.
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent), shaOf([files[0], files[2]]), {
-      selectedFiles: [0, 1]
-    })
+    const id = await wifianalyzer.start(
+      await torrentFileOnDisk(torrent),
+      shaOf([files[0], files[2]]),
+      {
+        selectedFiles: [0, 1]
+      }
+    )
     await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 0, 30_000)
     await wifianalyzer.api.chooseTorrentFiles(id, [0, 2])
     const changed = await wifianalyzer.currentTorrent()
@@ -208,7 +216,9 @@ test.describe('names a system can’t save', () => {
     )
   })
 
-  test('the files not chosen are removed under the names they were saved as', async ({ wifianalyzer }) => {
+  test('the files not chosen are removed under the names they were saved as', async ({
+    wifianalyzer
+  }) => {
     const torrent = await swarm.seed(files, { folder: TOP, pieceLength: PIECE, inMemory: true })
     // The pieces at the chosen files' edges write part of notes., CON.txt, NUL and x./a.bin too.
     const chosen = [0, 3, 6]
@@ -245,7 +255,9 @@ test.describe('torrents over two networks', () => {
     const data = seededBytes(4 * MB, 41)
     const torrent = await seedThree(data, 'both.bin', 1 * MB)
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), { networks: ['a', 'b'] })
+    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), {
+      networks: ['a', 'b']
+    })
     const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
     for (const id of ['a', 'b']) {
       const network = done.networks.find((entry) => entry.id === id)!
@@ -283,7 +295,9 @@ test.describe('torrents over two networks', () => {
       uploadLimit: 1 * MB
     })
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), { networks: ['a', 'b'] })
+    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), {
+      networks: ['a', 'b']
+    })
     const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
     for (const id of ['a', 'b']) {
       const network = done.networks.find((entry) => entry.id === id)!
@@ -301,7 +315,9 @@ test.describe('uploading', () => {
   // A USB-tethered network, the one kind once left out: every network uploads, whatever its kind.
   test.use({ appEnv: { WIFIANALYZER_E2E_INTERFACES: `b=${LAN_ADDRESS}==usb` } })
 
-  test('peers get pieces back over every network, USB-tethered ones too', async ({ wifianalyzer }) => {
+  test('peers get pieces back over every network, USB-tethered ones too', async ({
+    wifianalyzer
+  }) => {
     const data = seededBytes(4 * MB, 51)
     const torrent = await swarm.seed([named(data, 'shared.bin')], {
       pieceLength: PIECE,

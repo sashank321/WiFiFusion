@@ -264,8 +264,8 @@ function UsenetServerForm({
         </div>
         {server?.passwordInMemory && (
           <p className={hintClass}>
-            This computer has no keychain WiFiAnalyzer can use, so your password is kept only until WiFiAnalyzer
-            quits.
+            This computer has no keychain WiFiAnalyzer can use, so your password is kept only until
+            WiFiAnalyzer quits.
           </p>
         )}
       </div>

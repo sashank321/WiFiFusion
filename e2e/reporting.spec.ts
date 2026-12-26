@@ -6,7 +6,14 @@ import { SourceMap } from 'node:module'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { Event } from '@sentry/electron/main'
-import { BLOCK, finishWelcome, LAN_ADDRESS, makeDirs, WiFiAnalyzerApp, PROJECT_ROOT } from './fixtures'
+import {
+  BLOCK,
+  finishWelcome,
+  LAN_ADDRESS,
+  makeDirs,
+  WiFiAnalyzerApp,
+  PROJECT_ROOT
+} from './fixtures'
 import { NewsServer } from './newsServer'
 import { isProbe, Origin } from './origin'
 

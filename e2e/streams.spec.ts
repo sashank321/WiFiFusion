@@ -8,7 +8,9 @@ import { isProbe } from './origin'
 test.describe('automatic stream count', () => {
   const peakStreams = (wifianalyzer: { sessions: DownloadState[][] }): number =>
     Math.max(
-      ...wifianalyzer.sessions.at(-1)!.map((state) => (state.kind === 'http' ? state.streams.length : 0))
+      ...wifianalyzer.sessions
+        .at(-1)!
+        .map((state) => (state.kind === 'http' ? state.streams.length : 0))
     )
 
   test('a server that turns extra connections away keeps the ones it accepted', async ({
@@ -83,9 +85,15 @@ test.describe('automatic stream count', () => {
     })
   })
 
-  test('a count picked on the start screen is kept rather than grown', async ({ wifianalyzer, serve }) => {
+  test('a count picked on the start screen is kept rather than grown', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: 96 * BLOCK, bytesPerSecond: 256 * 1024 })
-    await wifianalyzer.start(origin.url(), origin.sha256, { connections: 'auto', streamsPerNetwork: 4 })
+    await wifianalyzer.start(origin.url(), origin.sha256, {
+      connections: 'auto',
+      streamsPerNetwork: 4
+    })
     await wifianalyzer.waitForHttpStatus('completed', 40_000)
     expect(peakStreams(wifianalyzer), 'Auto would have doubled to 8 and on').toBe(4)
   })
