@@ -49,9 +49,7 @@ export function expectNzb(state: DownloadState): NzbDownloadState {
 /** Pages through the first-run welcome from wherever it is, keeping the reporting choice shown. */
 export async function finishWelcome(page: Page): Promise<void> {
   const welcome = page.getByRole('dialog')
-  const next = welcome.getByRole('button', { name: 'Next' })
   await welcome.waitFor()
-  while (await next.isVisible()) await next.click()
   await welcome.getByRole('button', { name: 'Start downloading' }).click()
 }
 
@@ -241,9 +239,9 @@ export class WiFiAnalyzerApp {
       (...args: unknown[]) =>
         this.page.evaluate(
           ([method, params]) =>
-            (window.wifianalyzer as unknown as Record<string, (...a: unknown[]) => unknown>)[method](
-              ...params
-            ),
+            (window.wifianalyzer as unknown as Record<string, (...a: unknown[]) => unknown>)[
+              method
+            ](...params),
           [name, args] as const
         )
   })

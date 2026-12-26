@@ -122,7 +122,10 @@ export function UpdatesPage(): React.JSX.Element {
       </label>
       <p className="text-sm text-muted-foreground">{describe(update)}</p>
       {update.status === 'available' && (
-        <Button className="justify-self-start" onClick={() => void window.wifianalyzer.downloadUpdate()}>
+        <Button
+          className="justify-self-start"
+          onClick={() => void window.wifianalyzer.downloadUpdate()}
+        >
           Download WiFiAnalyzer {update.version}
         </Button>
       )}

@@ -297,7 +297,8 @@ function GeneralPage({
             variant="secondary"
             size="sm"
             onClick={async () => {
-              const chosen = await window.wifianalyzer.chooseDestinationFolder(effectiveDestinationDir)
+              const chosen =
+                await window.wifianalyzer.chooseDestinationFolder(effectiveDestinationDir)
               if (chosen) change({ defaultDestinationDir: chosen })
             }}
           >

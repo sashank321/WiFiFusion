@@ -71,7 +71,9 @@ element<HTMLFormElement>('add-site').addEventListener('submit', async (event) =>
 })
 
 element('open-wifianalyzer').addEventListener('click', () => {
-  void api.runtime.sendMessage({ wakeWiFiAnalyzer: true }).then(() => setTimeout(renderConnection, 4000))
+  void api.runtime
+    .sendMessage({ wakeWiFiAnalyzer: true })
+    .then(() => setTimeout(renderConnection, 4000))
 })
 
 element('version').textContent = `Extension ${api.runtime.getManifest().version}`

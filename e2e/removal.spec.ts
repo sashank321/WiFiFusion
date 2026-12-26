@@ -84,7 +84,9 @@ test.describe('removal during completion @smoke', () => {
         await releaseHistoryWrite(wifianalyzer)
         await removing
 
-        expect((await wifianalyzer.api.listHistory()).find((entry) => entry.id === id)).toBeUndefined()
+        expect(
+          (await wifianalyzer.api.listHistory()).find((entry) => entry.id === id)
+        ).toBeUndefined()
         expect(
           (await wifianalyzer.api.listDownloads()).find((entry) => entry.state.id === id)
         ).toBeUndefined()
@@ -171,7 +173,10 @@ test('failed torrent cancellation stays visible across restart and can be retrie
     const failed = await wifianalyzer.waitForTorrentStatus('error')
     expect(failed.error).toMatch(/folder is now a link/)
     expect(failed.resumable).toBe(false)
-    const row = wifianalyzer.page.getByRole('button', { name: `Open ${paused.fileName}`, exact: true })
+    const row = wifianalyzer.page.getByRole('button', {
+      name: `Open ${paused.fileName}`,
+      exact: true
+    })
     await expect(row).toBeVisible()
     expect(
       wifianalyzer.sessions

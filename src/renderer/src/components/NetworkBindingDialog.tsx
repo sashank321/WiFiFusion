@@ -31,9 +31,10 @@ export function NetworkBindingDialog(): React.JSX.Element {
         <AlertDialogHeader>
           <AlertDialogTitle>Only your default network can be used</AlertDialogTitle>
           <AlertDialogDescription>
-            WiFiAnalyzer couldn&apos;t bind connections to individual networks. Downloads will use your
-            system&apos;s routing instead, so the other networks may not add speed.
-            {window.wifianalyzer.platform === 'linux' && ' On Linux, this requires kernel 5.7 or newer.'}
+            WiFiAnalyzer couldn&apos;t bind connections to individual networks. Downloads will use
+            your system&apos;s routing instead, so the other networks may not add speed.
+            {window.wifianalyzer.platform === 'linux' &&
+              ' On Linux, this requires kernel 5.7 or newer.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

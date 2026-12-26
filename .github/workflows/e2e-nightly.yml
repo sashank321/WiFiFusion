@@ -3,6 +3,10 @@ name: E2E nightly
 # The whole e2e suite — including the @disk and @chaos tiers the PR job skips — on both
 # platforms, with the race-prone tests repeated so an intermittent failure shows up here
 # rather than in someone's download.
+#
+# The full suite without @chaos decides red or green. The random and repeated runs are reported
+# but don't block: one unlucky sequence must not hide whether the ordinary tests pass. A red
+# night opens one issue, or comments on the one already open; a green night closes it.
 on:
   schedule:
     - cron: '0 3 * * *'
@@ -11,6 +15,9 @@ on:
       chaos_runs:
         description: Random chaos sequences to try
         default: '50'
+
+permissions:
+  contents: read
 
 jobs:
   e2e:
@@ -21,6 +28,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # PowerShell, the default on Windows, reads @chaos as a variable.
+    defaults:
+      run:
+        shell: bash
     env:
       WIFIANALYZER_CHAOS_RUNS: ${{ github.event.inputs.chaos_runs || '50' }}
     steps:
@@ -43,25 +54,92 @@ jobs:
       # race the next parallel launch and fail before the application starts.
       - name: Full suite (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npx playwright test
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npx playwright test --grep-invert @chaos
         env:
           WIFIANALYZER_E2E_SKIP_BUILD: '1'
+          WIFIANALYZER_E2E_RESULTS: results/suite.json
 
       - name: Full suite (Windows)
         if: runner.os == 'Windows'
-        run: npx playwright test
+        run: npx playwright test --grep-invert @chaos
         env:
           WIFIANALYZER_E2E_SKIP_BUILD: '1'
+          WIFIANALYZER_E2E_RESULTS: results/suite.json
 
-      - name: Race-prone tests, repeated
+      - name: Random sequences (reported only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test --grep @chaos
+        env:
+          WIFIANALYZER_E2E_SKIP_BUILD: '1'
+          WIFIANALYZER_E2E_RESULTS: results/chaos.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-chaos
+
+      - name: Race-prone tests, repeated (reported only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test e2e/lifecycle.spec.ts e2e/recovery.spec.ts --repeat-each=10
         env:
           WIFIANALYZER_E2E_SKIP_BUILD: '1'
+          WIFIANALYZER_E2E_RESULTS: results/repeated.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-repeated
+
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.os }}
+          path: results
+          retention-days: 14
 
       - name: Upload report
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.os }}
-          path: playwright-report
+          path: playwright-report*
           retention-days: 14
+
+  report:
+    name: Report
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    # Two reports at once could both see no open issue and each open one.
+    concurrency: e2e-nightly-report
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: results-*
+          path: results
+
+      - name: Write the summary
+        run: |
+          node scripts/nightly-report.mjs results > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Only main's result counts: a run started by hand on a branch reports in its summary alone.
+      - name: Open, update or close the issue
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.e2e.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '\n[Run and downloadable reports](%s), commit %s\n' "$RUN_URL" "${GITHUB_SHA::7}" >> report.md
+          gh label create nightly-failure --color B60205 --description 'The nightly end-to-end run is failing' --force
+          issue=$(gh issue list --label nightly-failure --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "The nightly run passed: $RUN_URL"
+          elif [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file report.md
+          else
+            gh issue create --title 'Nightly end-to-end tests are failing' --label nightly-failure --body-file report.md
+          fi

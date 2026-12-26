@@ -6,7 +6,14 @@ import { SourceMap } from 'node:module'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { Event } from '@sentry/electron/main'
-import { BLOCK, finishWelcome, LAN_ADDRESS, makeDirs, WiFiAnalyzerApp, PROJECT_ROOT } from './fixtures'
+import {
+  BLOCK,
+  finishWelcome,
+  LAN_ADDRESS,
+  makeDirs,
+  WiFiAnalyzerApp,
+  PROJECT_ROOT
+} from './fixtures'
 import { NewsServer } from './newsServer'
 import { isProbe, Origin } from './origin'
 
@@ -121,7 +128,6 @@ function verifyMaps(event: Event): Promise<void[]> {
 test('consent, live opt-out, offline loss, restart and DNT @smoke', async ({ app, sink }) => {
   await app.launch()
   const welcome = app.page.getByRole('dialog')
-  await welcome.getByRole('button', { name: 'Next' }).click()
   await expect(welcome.getByRole('switch')).toBeChecked()
   await welcome.getByText('What’s sent').click()
   await expect(welcome.getByText(/Your links, files or downloads/)).toBeVisible()
@@ -414,7 +420,6 @@ test('Finishing the welcome with Do Not Track saves the displayed off choice; un
   sink
 }) => {
   await app.launch({ DO_NOT_TRACK: '1' })
-  await app.page.getByRole('button', { name: 'Next' }).click()
   const toggle = app.page.getByRole('switch', { name: 'Send crash reports' })
   await expect(toggle).toBeDisabled()
   await expect(toggle).not.toBeChecked()

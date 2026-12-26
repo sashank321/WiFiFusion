@@ -17,7 +17,10 @@ async function chooseMore(page: Page, name: string | RegExp): Promise<void> {
   await page.getByRole('menuitem', { name }).click()
 }
 
-async function stubTrash(wifianalyzer: import('./fixtures').WiFiAnalyzerApp, destination: string): Promise<void> {
+async function stubTrash(
+  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  destination: string
+): Promise<void> {
   await mkdir(destination)
   await wifianalyzer.evaluateMain(({ shell }, dest) => {
     shell.trashItem = async (path: string): Promise<void> => {
@@ -56,7 +59,9 @@ test('mixed selection applies actions only to eligible downloads and keeps finis
     .boundingBox()
   await page.getByRole('checkbox', { name: 'Select paused.bin', exact: true }).check()
   const toolbar = page.getByRole('toolbar', { name: 'Selected downloads' })
-  await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+  // The selection's toolbar takes the place of the list's own.
+  await expect(toolbar).toBeVisible()
+  await expect(page.getByPlaceholder(/^Search/)).toBeHidden()
   await toolbar.getByRole('button', { name: 'Select all', exact: true }).click()
   await expect(toolbar.getByText('3 selected', { exact: true })).toBeVisible()
   await expect(page.locator('[data-selected=true]')).toHaveCount(3)
@@ -404,7 +409,9 @@ test('search box maintains minimum usable width at 720px minimum window width wi
   })
   // The window reads the schedule when it loads, so reload it to show the schedule button.
   await wifianalyzer.page.reload()
-  await expect(wifianalyzer.page.getByRole('button', { name: 'Download schedule enabled' })).toBeVisible()
+  await expect(
+    wifianalyzer.page.getByRole('button', { name: 'Download schedule enabled' })
+  ).toBeVisible()
 
   const origin = await serve({ size: 24 * BLOCK })
   const reached = origin.hold(6 * BLOCK)

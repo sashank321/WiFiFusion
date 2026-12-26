@@ -97,7 +97,12 @@ linux:
   category: Utility
   # Offered for magnet links, .torrent and .nzb files ("Open with"), not made their default.
   mimeTypes:
-    [x-scheme-handler/magnet, application/x-bittorrent, application/x-nzb, x-scheme-handler/wifianalyzer]
+    [
+      x-scheme-handler/magnet,
+      application/x-bittorrent,
+      application/x-nzb,
+      x-scheme-handler/wifianalyzer
+    ]
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}
 deb:

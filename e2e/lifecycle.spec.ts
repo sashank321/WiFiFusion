@@ -137,7 +137,9 @@ test.describe('resume safety checks @smoke', () => {
     serve
   }) => {
     const origin = await serve({ size: SIZE })
-    await pauseThenChange(wifianalyzer, origin, () => origin.setContent(seededBytes(SIZE, 9), '"v2"'))
+    await pauseThenChange(wifianalyzer, origin, () =>
+      origin.setContent(seededBytes(SIZE, 9), '"v2"')
+    )
     const state = await wifianalyzer.waitForHttpStatus('error')
     expect(state.error).toMatch(/changed/)
   })

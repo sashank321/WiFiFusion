@@ -105,7 +105,8 @@ function App(): React.JSX.Element {
             <CurrentScreen />
           </div>
           <StatusBar />
-          {needsWelcome && window.wifianalyzer.initialState.reportingAvailability !== 'unconfigured' ? (
+          {needsWelcome &&
+          window.wifianalyzer.initialState.reportingAvailability !== 'unconfigured' ? (
             <WelcomeDialog />
           ) : (
             <AppDialogs />

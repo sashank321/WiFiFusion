@@ -40,8 +40,15 @@ test('a server ignoring byte ranges cannot turn a sample into a full download', 
 
 // Opt in to the full 1.4 GB of disk I/O. No public server or mobile data required.
 for (const size of [200, 500, 700]) {
-  test(`sample saves exactly ${size} MB from a larger source`, async ({ wifianalyzer, serve, dirs }) => {
-    test.skip(process.env.WIFIANALYZER_LARGE_SAMPLES !== '1', 'Set WIFIANALYZER_LARGE_SAMPLES=1 for large files')
+  test(`sample saves exactly ${size} MB from a larger source`, async ({
+    wifianalyzer,
+    serve,
+    dirs
+  }) => {
+    test.skip(
+      process.env.WIFIANALYZER_LARGE_SAMPLES !== '1',
+      'Set WIFIANALYZER_LARGE_SAMPLES=1 for large files'
+    )
     test.setTimeout(120_000)
     const bytes = size * 1024 ** 2
     const origin = await serve({ size: bytes + BLOCK })
@@ -80,7 +87,9 @@ for (const ranges of [true, false]) {
     await wifianalyzer.expectNextDownload(origin.sha256)
     await field.fill(origin.url())
     await field.press('Enter')
-    await expect(wifianalyzer.page.getByRole('button', { name: /Show in (Finder|folder)/ })).toBeVisible()
+    await expect(
+      wifianalyzer.page.getByRole('button', { name: /Show in (Finder|folder)/ })
+    ).toBeVisible()
     await expect(wifianalyzer.page.getByRole('dialog')).toHaveCount(0)
     await expect.poll(() => wifianalyzer.api.listHistory()).toHaveLength(1)
   })
@@ -109,7 +118,10 @@ test('quick download respects networks switched off and lets the user change the
   )
 })
 
-test('a redirect that lands on a sign-in page leaves the queue empty', async ({ wifianalyzer, serve }) => {
+test('a redirect that lands on a sign-in page leaves the queue empty', async ({
+  wifianalyzer,
+  serve
+}) => {
   const origin = await serve({ size: BLOCK })
   origin.setRule(({ path }) =>
     path === '/file.zip'

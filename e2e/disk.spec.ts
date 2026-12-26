@@ -162,7 +162,9 @@ test.describe('destination folder problems @smoke', () => {
     const origin = await serve({ size: 4 * BLOCK })
     await chmod(dirs.dest, 0o555)
     try {
-      await expect(wifianalyzer.start(origin.url(), origin.sha256)).rejects.toThrow(/EACCES|permission/i)
+      await expect(wifianalyzer.start(origin.url(), origin.sha256)).rejects.toThrow(
+        /EACCES|permission/i
+      )
       const downloads = join(dirs.userData, 'downloads')
       expect(
         existsSync(downloads) ? await readdir(downloads) : [],

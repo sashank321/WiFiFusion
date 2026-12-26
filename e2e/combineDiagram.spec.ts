@@ -23,7 +23,10 @@ test.describe('combine diagram @smoke', () => {
   }) => {
     // Long enough to outlast a join, a drop and their few seconds each: about 1 MB/s over both.
     const origin = await serve({ size: 384 * BLOCK, bytesPerSecond: 256 * 1024 })
-    const id = await wifianalyzer.start(origin.url(), origin.sha256, { networks: ['a'], connections: 2 })
+    const id = await wifianalyzer.start(origin.url(), origin.sha256, {
+      networks: ['a'],
+      connections: 2
+    })
     await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 0)
     const page = wifianalyzer.page
     await page.getByRole('button', { name: 'Open test.bin', exact: true }).click()
@@ -69,7 +72,10 @@ test.describe('combine diagram @smoke', () => {
     await expect(pathOf(wifianalyzer, 'b')).toHaveAttribute('data-flow-step', /^[1-4]$/)
     await expect
       .poll(async () => {
-        const [a, b] = [await shareOf(pathOf(wifianalyzer, 'a')), await shareOf(pathOf(wifianalyzer, 'b'))]
+        const [a, b] = [
+          await shareOf(pathOf(wifianalyzer, 'a')),
+          await shareOf(pathOf(wifianalyzer, 'b'))
+        ]
         return a > 0 && b > 0 && Math.abs(a + b - 100) <= 1
       })
       .toBe(true)
@@ -84,7 +90,9 @@ test.describe('combine diagram @smoke', () => {
     await wifianalyzer.api.setDownloadNetwork(id, 'b', false)
     await expect(pathOf(wifianalyzer, 'b')).toHaveAttribute('data-flow-step', '0')
     await expect
-      .poll(() => pathOf(wifianalyzer, 'b').evaluate((path) => getComputedStyle(path).animationName))
+      .poll(() =>
+        pathOf(wifianalyzer, 'b').evaluate((path) => getComputedStyle(path).animationName)
+      )
       .toBe('none')
     await expect(change).toHaveText(/dropped out: −\d[\d.]* (KB\/s|MB\/s|Kbps|Mbps)$/, {
       timeout: 8000

@@ -176,7 +176,9 @@ for (const period of ['day', 'week', 'month'] as const) {
     const before = await wifianalyzer.api.networkUsage()
     const id = Object.keys(before).find((key) => before[key] > 0)!
     expect(id).toBeTruthy()
-    await wifianalyzer.api.updateSettings({ networkPreferences: { [id]: { dataLimitPeriod: period } } })
+    await wifianalyzer.api.updateSettings({
+      networkPreferences: { [id]: { dataLimitPeriod: period } }
+    })
     await wifianalyzer.api.resetNetworkUsage(id)
     expect((await wifianalyzer.api.networkUsage())[id]).toBe(0)
     for (const [other, bytes] of Object.entries(before)) {
@@ -189,7 +191,9 @@ for (const period of ['day', 'week', 'month'] as const) {
       })
       expect((await wifianalyzer.api.networkUsage())[id]).toBe(before[id])
     }
-    await wifianalyzer.api.updateSettings({ networkPreferences: { [id]: { dataLimitPeriod: period } } })
+    await wifianalyzer.api.updateSettings({
+      networkPreferences: { [id]: { dataLimitPeriod: period } }
+    })
     await wifianalyzer.relaunch()
     expect((await wifianalyzer.api.networkUsage())[id]).toBe(0)
   })

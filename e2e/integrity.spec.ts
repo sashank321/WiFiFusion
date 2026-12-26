@@ -36,13 +36,18 @@ test.describe('transient server faults are retried to a correct file @smoke', ()
 })
 
 test.describe('a connection stuck at a crawl @smoke', () => {
-  test.use({ appEnv: { WIFIANALYZER_E2E_SLOW_WARMUP_MS: '500', WIFIANALYZER_E2E_SLOW_FOR_MS: '1500' } })
+  test.use({
+    appEnv: { WIFIANALYZER_E2E_SLOW_WARMUP_MS: '500', WIFIANALYZER_E2E_SLOW_FOR_MS: '1500' }
+  })
 
   const BLOCKS = 48
   const tookFullBlock = (entry: LoggedRequest): boolean =>
     entry.bytesSent === entry.range!.end! - entry.range!.start + 1
 
-  test('a crawling connection is reconnected, and its block resumed', async ({ wifianalyzer, serve }) => {
+  test('a crawling connection is reconnected, and its block resumed', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: BLOCKS * BLOCK, bytesPerSecond: 256 * 1024 })
     let crawled = false
     // 2 KB/s: this one block alone would take ~32 s.
@@ -73,7 +78,10 @@ test.describe('a connection stuck at a crawl @smoke', () => {
     expect(origin.chunkRequests().every(tookFullBlock), 'no request was cut off').toBe(true)
   })
 
-  test('a block is refreshed at most twice, then left to finish', async ({ wifianalyzer, serve }) => {
+  test('a block is refreshed at most twice, then left to finish', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: 3 * BLOCK })
     // Two fast blocks set the reference; every request for the third crawls.
     origin.setRule(({ range }) => (range && range.start >= 2 * BLOCK ? { crawl: 8192 } : 'ok'))
@@ -223,7 +231,10 @@ test.describe('servers that label the same file differently @smoke', () => {
     expect(origin.log.filter((entry) => entry.n % 2 === 0).length).toBeGreaterThan(0)
   })
 
-  test('every byte range labelled with an ETag of its own (pCloud)', async ({ wifianalyzer, serve }) => {
+  test('every byte range labelled with an ETag of its own (pCloud)', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: SIZE, etag: '"whole"' })
     origin.setVersionRule(({ range }) => ({
       content: origin.content,

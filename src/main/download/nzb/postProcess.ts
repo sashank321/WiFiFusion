@@ -181,7 +181,8 @@ export async function postProcess(job: {
     if (missing > 0 && !state.repaired && par2Files.length > 0) {
       const par2 = await findTool('par2')
       if (!par2) {
-        state.note = 'Install par2 (par2cmdline) and WiFiAnalyzer repairs downloads like this itself.'
+        state.note =
+          'Install par2 (par2cmdline) and WiFiAnalyzer repairs downloads like this itself.'
         return
       }
       // A set's index file, or its first volume when that's all there is.

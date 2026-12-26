@@ -146,7 +146,9 @@ export function CombineDiagram({
             pathLength={1}
             strokeDasharray="1 1"
             data-testid="combine-draw-in"
-            style={{ animation: 'wifianalyzer-draw-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards' }}
+            style={{
+              animation: 'wifianalyzer-draw-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards'
+            }}
           />
         )}
         <path

@@ -8,7 +8,10 @@ function firstToStart(origins: Record<string, Origin>): Promise<string> {
   )
 }
 
-test('Move up and Move down change which queued download starts next', async ({ wifianalyzer, serve }) => {
+test('Move up and Move down change which queued download starts next', async ({
+  wifianalyzer,
+  serve
+}) => {
   await wifianalyzer.api.updateSettings({ downloadsAtOnce: 1 })
   const [first, second, third] = await Promise.all([0, 1, 2].map(() => serve({ size: 24 * BLOCK })))
   const running = first.hold(4 * BLOCK)

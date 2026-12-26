@@ -29,7 +29,9 @@ test.describe('happy paths @smoke', () => {
     serve
   }) => {
     const origin = await serve({ size: BLOCK, host: '::1' })
-    await expect(wifianalyzer.start(origin.url(), origin.sha256)).rejects.toThrow(/No selected network/)
+    await expect(wifianalyzer.start(origin.url(), origin.sha256)).rejects.toThrow(
+      /No selected network/
+    )
     expect(await wifianalyzer.currentHttp()).toBeNull()
   })
 
@@ -46,7 +48,10 @@ test.describe('happy paths @smoke', () => {
     })
   }
 
-  test('each stream keeps its connection from one block to the next', async ({ wifianalyzer, serve }) => {
+  test('each stream keeps its connection from one block to the next', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: 20 * BLOCK + 123 })
     await wifianalyzer.start(origin.url(), origin.sha256, { connections: 4 })
     const state = await wifianalyzer.waitForHttpStatus('completed')
@@ -79,7 +84,10 @@ test.describe('happy paths @smoke', () => {
     expect(attributed).toEqual(served)
   })
 
-  test('after the first, updates carry only the blocks that changed', async ({ wifianalyzer, serve }) => {
+  test('after the first, updates carry only the blocks that changed', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: 64 * BLOCK, bytesPerSecond: 500_000 })
     const id = await wifianalyzer.start(origin.url(), origin.sha256)
     await wifianalyzer.waitForHttpStatus('completed')
@@ -302,7 +310,9 @@ test.describe('edge cases', () => {
     await held
     origin.setRule(() => ({ status: 403 }))
     origin.release()
-    const failed = expectHttp(await wifianalyzer.waitUntil((state) => state.status === 'error', 30_000))
+    const failed = expectHttp(
+      await wifianalyzer.waitUntil((state) => state.status === 'error', 30_000)
+    )
     expect(failed.error).toMatch(/status 403/)
     const kept = failed.bytesDownloaded
     expect(kept).toBeGreaterThan(0)
@@ -312,7 +322,9 @@ test.describe('edge cases', () => {
     // Same size and the same ETag (every test origin's "v1"), other bytes: labels alone would let
     // it through and mix two files.
     const lookalike = await serve({ size: 16 * BLOCK, seed: 9 })
-    await expect(wifianalyzer.api.relinkDownload(id, lookalike.url())).rejects.toThrow(/different file/)
+    await expect(wifianalyzer.api.relinkDownload(id, lookalike.url())).rejects.toThrow(
+      /different file/
+    )
 
     const fresh = await serve({ size: 16 * BLOCK, seed: 7 })
     await wifianalyzer.api.relinkDownload(id, fresh.url())
@@ -364,7 +376,9 @@ test.describe('edge cases', () => {
     origin.setRule(() => ({ status: 400 }))
     origin.release()
 
-    const failed = expectHttp(await wifianalyzer.waitUntil((state) => state.status === 'error', 30_000))
+    const failed = expectHttp(
+      await wifianalyzer.waitUntil((state) => state.status === 'error', 30_000)
+    )
     expect(failed.error).toMatch(/status 400/)
     const kept = failed.bytesDownloaded
     expect(kept).toBeGreaterThanOrEqual(8 * BLOCK)

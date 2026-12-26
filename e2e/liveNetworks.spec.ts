@@ -15,7 +15,10 @@ import type { DownloadState } from '../src/shared/types'
 // O. Networks that come, go, and are switched on and off while a download runs.
 
 /** What the computer's networks are now, as the app will see them at its next look. */
-const setNetworks = (wifianalyzer: WiFiAnalyzerApp, networks: Record<string, string>): Promise<void> =>
+const setNetworks = (
+  wifianalyzer: WiFiAnalyzerApp,
+  networks: Record<string, string>
+): Promise<void> =>
   wifianalyzer.evaluateMain((_electron, value) => {
     process.env['WIFIANALYZER_E2E_INTERFACES'] = value
   }, interfacesEnv(networks))
@@ -46,7 +49,9 @@ test('a network whose id changes keeps what was saved under its device name @smo
     .getByRole('button', { name: /network/ })
     .first()
     .click()
-  await expect(wifianalyzer.page.getByRole('button', { name: 'Office dongle limits' })).toBeVisible()
+  await expect(
+    wifianalyzer.page.getByRole('button', { name: 'Office dongle limits' })
+  ).toBeVisible()
 })
 
 test('the only network drops for a while: the download waits, then picks up where it was @smoke', async ({
@@ -129,7 +134,9 @@ test.describe('two networks @smoke', () => {
     expect(origin.log.length, 'nothing requested while every network is off').toBe(pausedAt)
 
     await wifianalyzer.api.setDownloadNetwork(id, 'a', true)
-    await wifianalyzer.waitUntil((state) => state.status === 'downloading' && streamsOn(state, 'a') > 0)
+    await wifianalyzer.waitUntil(
+      (state) => state.status === 'downloading' && streamsOn(state, 'a') > 0
+    )
 
     // Resumed with none on, it switches back on the one switched off last.
     await wifianalyzer.api.setDownloadNetwork(id, 'a', false)
@@ -151,7 +158,9 @@ test.describe('two networks @smoke', () => {
     const off = wifianalyzer.api.setDownloadNetwork(id, 'a', false)
     await wifianalyzer.api.setDownloadNetwork(id, 'a', true)
     await off
-    await wifianalyzer.waitUntil((state) => state.status === 'downloading' && streamsOn(state, 'a') > 0)
+    await wifianalyzer.waitUntil(
+      (state) => state.status === 'downloading' && streamsOn(state, 'a') > 0
+    )
 
     // Off, on and off again before the resume has got going: it stays paused.
     await wifianalyzer.api.setDownloadNetwork(id, 'a', false)
@@ -168,7 +177,10 @@ test.describe('two networks @smoke', () => {
     await wifianalyzer.waitForHttpStatus('completed')
   })
 
-  test('resumed with none on, it picks a network that is still there', async ({ wifianalyzer, serve }) => {
+  test('resumed with none on, it picks a network that is still there', async ({
+    wifianalyzer,
+    serve
+  }) => {
     const origin = await serve({ size: 128 * BLOCK, bytesPerSecond: 256 * 1024 })
     const id = await wifianalyzer.start(origin.url(), origin.sha256, {
       networks: ['a', 'b'],

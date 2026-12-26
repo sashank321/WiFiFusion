@@ -89,7 +89,8 @@ test.describe('Telegram Saved Messages downloads', () => {
 
     await expect
       .poll(
-        async () => (await wifianalyzer.all()).filter((state) => state.status === 'completed').length,
+        async () =>
+          (await wifianalyzer.all()).filter((state) => state.status === 'completed').length,
         {
           timeout: 30_000
         }
