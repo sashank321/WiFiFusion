@@ -12,8 +12,9 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck:e2e": "tsc -p tsconfig.e2e.json",
+    "typecheck:unit": "tsc -p tsconfig.unit.json",
     "typecheck:extension": "tsc -p extension/tsconfig.json",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:e2e && npm run typecheck:extension",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:e2e && npm run typecheck:unit && npm run typecheck:extension",
     "prestart": "install-electron",
     "start": "electron-vite preview",
     "predev": "install-electron",
@@ -26,6 +27,7 @@
     "build:mac": "npm run build:app && electron-builder --mac",
     "build:linux": "npm run build:app && electron-builder --linux",
     "build:extension": "node extension/build.mjs",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "benchmark:bonding": "playwright test e2e/bondingSpeed.spec.ts --workers=1",
     "test:e2e:smoke": "playwright test --grep @smoke"
@@ -78,7 +80,8 @@
     "react-dom": "^19.2.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
-    "vite": "^7.2.6"
+    "vite": "^7.2.6",
+    "vitest": "^4.1.12"
   },
   "allowScripts": {
     "electron@44.4.4": true,
