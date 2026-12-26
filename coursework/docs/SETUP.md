@@ -51,7 +51,7 @@ If `netsh.exe` is not found, try `/mnt/c/Windows/System32/netsh.exe`. If Windows
 From WSL:
 
 ```bash
-cd "/mnt/d/College/Second Year/Second year 2nd sem/cnn/project"
+cd "/mnt/d/College/Second Year/Second year 2nd sem/cnn/coursework"
 python3 -m venv .venv-wsl
 source .venv-wsl/bin/activate
 python -m pip install -r requirements.txt

@@ -12,7 +12,7 @@ The [single-radio Linux experiment](dual_wifi/README.md) has passed two simulate
 
 The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The original Wi-Fi collector, iperf3 measurement automation, model, channel advisor, and Packet Tracer topology are later work.
 
-Existing presentation files are in `output/`; presentation preparation assets remain in `tmp/` and `work/`.
+Review decks are in `presentations/`, with their preparation assets under `presentations/source/`. Test runs and lab caches are in `work/`.
 
 ## What we are building
 
@@ -46,7 +46,7 @@ The checker reports available tools without installing software or starting netw
 For the planned WSL development environment, after installing the prerequisites:
 
 ```bash
-cd "/mnt/d/College/Second Year/Second year 2nd sem/cnn/project"
+cd "/mnt/d/College/Second Year/Second year 2nd sem/cnn/coursework"
 python3 -m venv .venv-wsl
 source .venv-wsl/bin/activate
 python -m pip install -r requirements.txt
@@ -57,7 +57,7 @@ The Python dependencies support the later analysis stage. The first logger shoul
 ## Repository layout
 
 ```text
-project/
+coursework/
   README.md
   requirements.txt          Analysis dependencies; not yet locked or installed
   docs/
@@ -75,9 +75,10 @@ project/
   notebooks/               Reserved for analysis
   packet_tracer/           Reserved for the final .pkt topology
   reports/                 Reserved for figures and evaluated results
-  output/                  Existing review presentations
-  tmp/                     Existing presentation working files; ignored by Git
-  work/                    Existing preview images; ignored by Git
+  presentations/           Review decks; source assets are ignored by Git
+  output/                  Dual-Wi-Fi lab images and results
+  tools/                   Helper scripts; run them from this folder
+  work/                    Lab caches, benchmark JSON and past runs; ignored by Git
 ```
 
 `wifi_logger.py`, throughput processing, model training, and recommendation code are planned additions. Empty directories are intentional; they do not represent completed features.

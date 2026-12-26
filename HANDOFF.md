@@ -3,7 +3,7 @@
 ## Repository and launch
 
 - Canonical GitHub repository: https://github.com/sashank321/WiFiFusion
-- Development checkout on the original laptop: `../plexo` (relative to this coursework directory).
+- Development checkout on the original laptop: `../plexo`; published checkout: `../WiFiFusion` (both relative to this coursework directory).
 - Published desktop source is at the repository root. The coursework research and prototypes are under `coursework/`.
 - Install Node.js 22.13+ and npm 9+, then run `npm ci` and `npm run build` in the desktop source directory. On Windows, run `Open WiFiAnalyzer.cmd`. `npm run dev` starts development mode.
 
@@ -38,6 +38,20 @@ npm run build
 npm run test:e2e -- e2e/bondingSpeed.spec.ts --workers=1
 npm run test:e2e -- e2e/scheduler.spec.ts e2e/quickDownload.spec.ts e2e/liveNetworks.spec.ts e2e/integrity.spec.ts --workers=1
 ```
+
+## Combining home Wi-Fi with phone data (December 2026)
+
+These were short tests on one laptop (Intel AX211) and one Android phone. Speeds varied a lot between runs.
+
+| Approach | Result |
+| --- | --- |
+| Wi-Fi Direct to the phone on the laptop's single adapter | Works, but 21.7 Mbps combined against 25.3 Mbps for home Wi-Fi alone. The two links used different channels |
+| USB tethering, test script | Median 30.2 Mbps combined against 21.0 Mbps alone; faster in two of three rounds |
+| USB tethering, desktop app | One combined run at 29.8 Mbps; Wi-Fi-only runs at 23.1 and 26.3 Mbps |
+| Phone as a proxy over the same home Wi-Fi | Works without a cable. Speed gain **not measured**: mobile data was only about 1-7 Mbps that evening |
+| The same proxy idea with a simulated phone, desktop app | 9.1 s against 13.5 s for 40 MB. The file was also correct when the phone path died, froze or was unreachable |
+
+Next step: repeat the phone proxy test when mobile data reaches 8 Mbps, using `tools/two-link-test.py`. Pass mark: 15% faster, in at least four of five pairs. If it passes, build a one-tap Android helper app. The research brief is in `docs/CABLE_FREE_RESEARCH_PROMPT.md`.
 
 The remaining CO4 analysis work is to collect Windows Wi-Fi signal readings and paired iperf3 throughput, fit and evaluate linear regression against a training-mean baseline using held-out sessions, implement the channel overlap advisor, and build the three-AP Packet Tracer topology. See `coursework/docs/EXPERIMENT_PROTOCOL.md` and `coursework/docs/ROADMAP.md` in the published repository (`docs/` in the standalone local coursework folder). Those components are planned.
 

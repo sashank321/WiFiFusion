@@ -32,6 +32,7 @@ data/processed/*
 # Existing presentation preparation and preview assets
 tmp/
 work/
+presentations/source/
 
 # Generated trained models
 *.joblib
