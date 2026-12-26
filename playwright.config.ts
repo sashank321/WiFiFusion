@@ -1,4 +1,10 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, type ReporterDescription } from '@playwright/test'
+
+const reporter: ReporterDescription[] = [['list']]
+if (process.env.CI) reporter.push(['html', { open: 'never' }])
+// The nightly run reads this to name the failing tests (scripts/nightly-report.mjs).
+const resultsFile = process.env.WIFIANALYZER_E2E_RESULTS
+if (resultsFile) reporter.push(['json', { outputFile: resultsFile }])
 
 export default defineConfig({
   testDir: './e2e',
@@ -10,5 +16,5 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list'
+  reporter
 })
