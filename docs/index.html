@@ -2432,15 +2432,9 @@
                     color: #a1a1a8;
                   "
                 >
-                  The Mac app is signed with an Apple Developer ID provided by
-                  <a href="https://github.com/DhananjayBhosale">Dhananjay Bhosale</a> and notarized
-                  by Apple, so it opens without a warning. The Windows installer isn't code-signed
-                  yet, so Windows may show a security warning the first time you open WiFiAnalyzer. Follow
-                  the first-launch steps under Downloads for Windows. You only need to do this once,
-                  and the full source code is available on GitHub. Code-signing licenses cost money;
-                  if you'd like to help remove this warning, consider
-                  <a href="https://github.com/sponsors/anmolkapil">sponsoring WiFiAnalyzer</a> so the
-                  project can cover them.
+                  WiFiFusion builds aren't code-signed yet, so macOS or Windows may show a security
+                  warning the first time you open the app. On Windows, follow the first-launch steps
+                  under Downloads. You only need to do this once, and the full source code is available on GitHub.
                 </p>
               </details>
 
@@ -2608,9 +2602,8 @@
                 >
                   WiFiAnalyzer is free and open source.
                   <span style="color: #a1a1a8"
-                    >If it helps you, support the project by starring it, sharing it, reporting
-                    problems, or sponsoring the code-signing licenses needed to remove the macOS and
-                    Windows security warnings.</span
+                    >If it helps you, support the project by starring it, sharing it, or
+                    reporting problems.</span
                   >
                 </p>
                 <div
@@ -2670,73 +2663,6 @@
                   background: #0e0e10;
                 "
               >
-                <a
-                  href="https://github.com/sponsors/anmolkapil"
-                  class="srow"
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 18px;
-                    width: 100%;
-                    padding: 22px clamp(20px, 3vw, 32px);
-                    border: 0;
-                    background: transparent;
-                    font-family: inherit;
-                    text-align: left;
-                    cursor: pointer;
-                  "
-                >
-                  <span
-                    style="
-                      flex: none;
-                      width: 44px;
-                      height: 44px;
-                      border-radius: 999px;
-                      display: grid;
-                      place-items: center;
-                      border: 1px solid rgba(255, 255, 255, 0.12);
-                      background: rgba(255, 255, 255, 0.04);
-                      color: #ededef;
-                    "
-                    ><svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"
-                      ></path></svg
-                  ></span>
-                  <span
-                    style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"
-                    ><span style="font-size: 17px; font-weight: 500; color: #ededef"
-                      >Sponsor WiFiAnalyzer</span
-                    ><span style="font-size: 14px; line-height: 1.5; color: #a1a1a8"
-                      >Help fund code signing and keep WiFiAnalyzer free.</span
-                    ></span
-                  >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    style="flex: none; color: #8c8c94"
-                  >
-                    <path d="M7 17 17 7"></path>
-                    <path d="M8 7h9v9"></path>
-                  </svg>
-                </a>
                 <button
                   type="button"
                   id="share-button"
@@ -2752,7 +2678,6 @@
                     font-family: inherit;
                     text-align: left;
                     cursor: pointer;
-                    border-top: 1px solid rgba(255, 255, 255, 0.07);
                   "
                 >
                   <span
@@ -2969,9 +2894,11 @@
         "
       >
         <span
-          >Made by
-          <a href="https://github.com/anmolkapil" class="lnk" style="color: #ededef"
-            >Anmol Kapil</a
+          >Based on
+          <a href="https://github.com/anmolkapil/plexo" class="lnk" style="color: #ededef">Plexo</a>
+          by Anmol Kapil. Modified and maintained by
+          <a href="https://github.com/sashank321/WiFiFusion" class="lnk" style="color: #ededef"
+            >sashank321</a
           ></span
         >
         <a
