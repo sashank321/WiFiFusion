@@ -59,7 +59,9 @@ test('mixed selection applies actions only to eligible downloads and keeps finis
     .boundingBox()
   await page.getByRole('checkbox', { name: 'Select paused.bin', exact: true }).check()
   const toolbar = page.getByRole('toolbar', { name: 'Selected downloads' })
-  await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+  // The selection's toolbar takes the place of the list's own.
+  await expect(toolbar).toBeVisible()
+  await expect(page.getByPlaceholder(/^Search/)).toBeHidden()
   await toolbar.getByRole('button', { name: 'Select all', exact: true }).click()
   await expect(toolbar.getByText('3 selected', { exact: true })).toBeVisible()
   await expect(page.locator('[data-selected=true]')).toHaveCount(3)

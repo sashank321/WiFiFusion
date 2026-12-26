@@ -431,7 +431,10 @@ test.describe('settings @smoke', () => {
       expect(saved.destinationDir).toBe(dirs.dest)
       await page().keyboard.press('Escape')
       await networksMenu().click()
-      await expect(page().getByText('Office fibre')).toBeVisible()
+      // The dashboard's connection list names it too, so look inside the open menu.
+      await expect(
+        page().locator('[data-slot=popover-content]').getByText('Office fibre')
+      ).toBeVisible()
       await page().getByRole('button', { name: 'Edit Office fibre' }).click()
       await expect(page().getByRole('button', { name: 'Violet' })).toHaveAttribute(
         'aria-pressed',
