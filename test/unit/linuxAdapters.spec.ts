@@ -33,7 +33,7 @@ describe.skipIf(process.platform !== 'linux')('USB network adapters on Linux', (
     getLinuxAdapters(join(root, 'class/net'))
 
   beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'wifianalyzer-sysfs-'))
+    root = await mkdtemp(join(tmpdir(), 'wififusion-sysfs-'))
   })
   afterEach(() => rm(root, { recursive: true, force: true }))
 

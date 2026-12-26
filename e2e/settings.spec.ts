@@ -5,10 +5,10 @@ import { expect, test } from './fixtures'
 
 /** The destination picker goes through native OS UI — stub it. */
 async function stubNativeUi(
-  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  wififusion: import('./fixtures').WiFiFusionApp,
   destination: string
 ): Promise<void> {
-  await wifianalyzer.evaluateMain(({ dialog }, dest) => {
+  await wififusion.evaluateMain(({ dialog }, dest) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [dest] })) as never
   }, destination)
 }
@@ -18,16 +18,16 @@ async function stubNativeUi(
  * path never appears there. What is saved is still the full path, which the tests below read
  * from app-settings.json where it matters. */
 async function shown(
-  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  wififusion: import('./fixtures').WiFiFusionApp,
   folder: string
 ): Promise<string> {
-  const home = await wifianalyzer.evaluateMain(({ app }) => app.getPath('home'), null)
+  const home = await wififusion.evaluateMain(({ app }) => app.getPath('home'), null)
   return toDisplayPath(folder, home)
 }
 
 test.describe('pinned default download location & settings preferences', () => {
-  test('Settings dialog opens via status bar button and shortcut', async ({ wifianalyzer }) => {
-    const page = wifianalyzer.page
+  test('Settings dialog opens via status bar button and shortcut', async ({ wififusion }) => {
+    const page = wififusion.page
     // Open via status bar button
     const settingsBtn = page.getByRole('button', { name: 'Settings', exact: true })
     await expect(settingsBtn).toBeVisible()
@@ -38,7 +38,7 @@ test.describe('pinned default download location & settings preferences', () => {
     await expect(dialog).toBeHidden()
 
     // Open via keyboard shortcut
-    const isMac = await wifianalyzer.evaluateMain(() => process.platform === 'darwin', null)
+    const isMac = await wififusion.evaluateMain(() => process.platform === 'darwin', null)
     await page.keyboard.press(isMac ? 'Meta+,' : 'Control+,')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -46,14 +46,14 @@ test.describe('pinned default download location & settings preferences', () => {
   })
 
   test('pinned default download directory persists across relaunches', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const customDir = join(dirs.dest, 'PinnedDownloads')
     await mkdir(customDir, { recursive: true })
-    await stubNativeUi(wifianalyzer, customDir)
+    await stubNativeUi(wififusion, customDir)
 
-    const page = wifianalyzer.page
+    const page = wififusion.page
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     await expect(dialog).toBeVisible()
@@ -66,23 +66,23 @@ test.describe('pinned default download location & settings preferences', () => {
     await expect(dialog).toBeHidden()
 
     // Verify New download defaults to pinned folder
-    await wifianalyzer.newDownload()
+    await wififusion.newDownload()
     const newDownloadDialog = page.getByRole('dialog', { name: 'New download' })
-    await expect(newDownloadDialog.getByText(await shown(wifianalyzer, customDir))).toBeVisible()
+    await expect(newDownloadDialog.getByText(await shown(wififusion, customDir))).toBeVisible()
     await page.keyboard.press('Escape')
 
     // Relaunch app and verify setting persisted
-    await wifianalyzer.relaunch()
-    const pageAfter = wifianalyzer.page
+    await wififusion.relaunch()
+    const pageAfter = wififusion.page
     await pageAfter.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialogAfter = pageAfter.getByRole('dialog', { name: 'Settings' })
     const sectionAfter = dialogAfter.locator('section', { hasText: 'Default download folder' })
-    await expect(sectionAfter.getByText(await shown(wifianalyzer, customDir))).toBeVisible()
+    await expect(sectionAfter.getByText(await shown(wififusion, customDir))).toBeVisible()
     await dialogAfter.getByRole('button', { name: 'Cancel' }).click()
   })
 
   test('one-off folder changes in New Download do not overwrite pinned default', async ({
-    wifianalyzer,
+    wififusion,
     dirs,
     serve
   }) => {
@@ -91,51 +91,51 @@ test.describe('pinned default download location & settings preferences', () => {
     await mkdir(pinnedDir, { recursive: true })
     await mkdir(oneOffDir, { recursive: true })
 
-    await wifianalyzer.api.updateSettings({ defaultDestinationDir: pinnedDir })
-    await wifianalyzer.relaunch()
-    await stubNativeUi(wifianalyzer, oneOffDir)
+    await wififusion.api.updateSettings({ defaultDestinationDir: pinnedDir })
+    await wififusion.relaunch()
+    await stubNativeUi(wififusion, oneOffDir)
 
     const origin = await serve({ size: 1024 })
-    const link = await wifianalyzer.newDownload()
+    const link = await wififusion.newDownload()
     await link.fill(origin.url())
 
-    const newDownloadDialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
-    await expect(newDownloadDialog.getByText(await shown(wifianalyzer, pinnedDir))).toBeVisible()
+    const newDownloadDialog = wififusion.page.getByRole('dialog', { name: 'New download' })
+    await expect(newDownloadDialog.getByText(await shown(wififusion, pinnedDir))).toBeVisible()
 
     // Change folder for this one download
     await newDownloadDialog.getByRole('button', { name: 'Change' }).click()
-    await expect(newDownloadDialog.getByText(await shown(wifianalyzer, oneOffDir))).toBeVisible()
+    await expect(newDownloadDialog.getByText(await shown(wififusion, oneOffDir))).toBeVisible()
 
     // Start download
     await newDownloadDialog.getByRole('button', { name: 'Download' }).click()
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
 
     // Navigate back to downloads list
-    await wifianalyzer.page.getByRole('button', { name: 'Downloads' }).click()
+    await wififusion.page.getByRole('button', { name: 'Downloads' }).click()
 
     // Open New download again — it must still default to pinnedDir!
-    await wifianalyzer.newDownload()
-    await expect(newDownloadDialog.getByText(await shown(wifianalyzer, pinnedDir))).toBeVisible()
-    await wifianalyzer.page.keyboard.press('Escape')
+    await wififusion.newDownload()
+    await expect(newDownloadDialog.getByText(await shown(wififusion, pinnedDir))).toBeVisible()
+    await wififusion.page.keyboard.press('Escape')
   })
 
   test('changing default download directory updates the destination', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const customDir = join(dirs.dest, 'CustomDir')
     const secondDir = join(dirs.dest, 'SecondDir')
     await mkdir(customDir, { recursive: true })
     await mkdir(secondDir, { recursive: true })
-    await wifianalyzer.api.updateSettings({ defaultDestinationDir: customDir })
-    await wifianalyzer.relaunch()
-    await stubNativeUi(wifianalyzer, secondDir)
+    await wififusion.api.updateSettings({ defaultDestinationDir: customDir })
+    await wififusion.relaunch()
+    await stubNativeUi(wififusion, secondDir)
 
-    const page = wifianalyzer.page
+    const page = wififusion.page
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     const section = dialog.locator('section', { hasText: 'Default download folder' })
-    await expect(section.getByText(await shown(wifianalyzer, customDir))).toBeVisible()
+    await expect(section.getByText(await shown(wififusion, customDir))).toBeVisible()
 
     // Click Change
     await section.getByRole('button', { name: 'Change' }).click()
@@ -148,48 +148,48 @@ test.describe('pinned default download location & settings preferences', () => {
   })
 
   test('a missing pinned folder falls back safely and can be changed', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const missingDir = join(dirs.dest, 'unplugged')
 
-    await wifianalyzer.api.updateSettings({
+    await wififusion.api.updateSettings({
       defaultDestinationDir: missingDir
     })
-    await wifianalyzer.relaunch()
+    await wififusion.relaunch()
 
-    await wifianalyzer.newDownload()
-    const dialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
+    await wififusion.newDownload()
+    const dialog = wififusion.page.getByRole('dialog', { name: 'New download' })
     const destinationRow = dialog.getByText('Save to', { exact: true }).locator('..')
     // Main rejects the missing pinned folder before the renderer sees it, so the dialog shows its
     // usable fallback and exposes Change.
     await expect(destinationRow).toBeVisible()
-    await expect(destinationRow).not.toContainText(await shown(wifianalyzer, missingDir))
+    await expect(destinationRow).not.toContainText(await shown(wififusion, missingDir))
     await expect(destinationRow.getByRole('button', { name: 'Change' })).toBeVisible()
-    await wifianalyzer.page.keyboard.press('Escape')
+    await wififusion.page.keyboard.press('Escape')
 
     // Verify Settings also indicates that the pinned folder is missing
-    await wifianalyzer.page.getByRole('button', { name: 'Settings', exact: true }).click()
-    const settingsDialog = wifianalyzer.page.getByRole('dialog', { name: 'Settings' })
+    await wififusion.page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const settingsDialog = wififusion.page.getByRole('dialog', { name: 'Settings' })
     const section = settingsDialog.locator('section', { hasText: 'Default download folder' })
     await expect(section.getByText(/folder missing/i)).toBeVisible()
     await settingsDialog.getByRole('button', { name: 'Cancel' }).click()
   })
 
   test('pinned default folder can be unpinned with Reset to default', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const customDir = join(dirs.dest, 'PinnedToUnpin')
     await mkdir(customDir, { recursive: true })
-    await wifianalyzer.api.updateSettings({ defaultDestinationDir: customDir })
-    await wifianalyzer.relaunch()
+    await wififusion.api.updateSettings({ defaultDestinationDir: customDir })
+    await wififusion.relaunch()
 
-    const page = wifianalyzer.page
+    const page = wififusion.page
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     const section = dialog.locator('section', { hasText: 'Default download folder' })
-    await expect(section.getByText(await shown(wifianalyzer, customDir))).toBeVisible()
+    await expect(section.getByText(await shown(wififusion, customDir))).toBeVisible()
 
     // Click Reset to default
     const resetBtn = section.getByRole('button', { name: 'Reset to default' })
@@ -206,46 +206,46 @@ test.describe('pinned default download location & settings preferences', () => {
     expect(saved.defaultDestinationDir).toBeUndefined()
   })
 
-  test('Settings shows the effective legacy download folder', async ({ wifianalyzer, dirs }) => {
+  test('Settings shows the effective legacy download folder', async ({ wififusion, dirs }) => {
     const legacyDir = join(dirs.dest, 'LegacyDownloads')
     await mkdir(legacyDir, { recursive: true })
-    await wifianalyzer.api.updateSettings({ destinationDir: legacyDir })
-    await wifianalyzer.relaunch()
+    await wififusion.api.updateSettings({ destinationDir: legacyDir })
+    await wififusion.relaunch()
 
-    await wifianalyzer.page.getByRole('button', { name: 'Settings', exact: true }).click()
-    const section = wifianalyzer.page
+    await wififusion.page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const section = wififusion.page
       .getByRole('dialog', { name: 'Settings' })
       .locator('section', { hasText: 'Default download folder' })
-    await expect(section.getByText(await shown(wifianalyzer, legacyDir))).toBeVisible()
+    await expect(section.getByText(await shown(wififusion, legacyDir))).toBeVisible()
     await expect(section.getByText('(system default)')).toBeHidden()
-    await wifianalyzer.page.getByRole('button', { name: 'Cancel' }).click()
+    await wififusion.page.getByRole('button', { name: 'Cancel' }).click()
   })
 
   test('without pinned default, folder changes in New Download update remembered destination', async ({
-    wifianalyzer,
+    wififusion,
     dirs,
     serve
   }) => {
     const rememberedDir = join(dirs.dest, 'RememberedDir')
     await mkdir(rememberedDir, { recursive: true })
-    await stubNativeUi(wifianalyzer, rememberedDir)
+    await stubNativeUi(wififusion, rememberedDir)
 
     const origin = await serve({ size: 1024 })
-    const link = await wifianalyzer.newDownload()
+    const link = await wififusion.newDownload()
     await link.fill(origin.url())
 
-    const dialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
+    const dialog = wififusion.page.getByRole('dialog', { name: 'New download' })
     await dialog.getByRole('button', { name: 'Change' }).click()
-    await expect(dialog.getByText(await shown(wifianalyzer, rememberedDir))).toBeVisible()
+    await expect(dialog.getByText(await shown(wififusion, rememberedDir))).toBeVisible()
     await dialog.getByRole('button', { name: 'Download' }).click()
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
 
     // Next new download without a pinned default should remember this directory
-    await wifianalyzer.page.getByRole('button', { name: 'Downloads' }).click()
-    await wifianalyzer.newDownload()
-    const dialogNext = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
-    await expect(dialogNext.getByText(await shown(wifianalyzer, rememberedDir))).toBeVisible()
-    await wifianalyzer.page.keyboard.press('Escape')
+    await wififusion.page.getByRole('button', { name: 'Downloads' }).click()
+    await wififusion.newDownload()
+    const dialogNext = wififusion.page.getByRole('dialog', { name: 'New download' })
+    await expect(dialogNext.getByText(await shown(wififusion, rememberedDir))).toBeVisible()
+    await wififusion.page.keyboard.press('Escape')
 
     // Verify settings updated on disk
     const saved = JSON.parse(await readFile(join(dirs.userData, 'app-settings.json'), 'utf8'))
@@ -254,7 +254,7 @@ test.describe('pinned default download location & settings preferences', () => {
   })
 
   test('resumed download continues saving to its original destination directory', async ({
-    wifianalyzer,
+    wififusion,
     dirs,
     serve
   }) => {
@@ -263,31 +263,31 @@ test.describe('pinned default download location & settings preferences', () => {
     await mkdir(originalDir, { recursive: true })
     await mkdir(newDefaultDir, { recursive: true })
 
-    await stubNativeUi(wifianalyzer, originalDir)
+    await stubNativeUi(wififusion, originalDir)
     const origin = await serve({ size: 100 * 1024, bytesPerSecond: 20 * 1024 })
-    const link = await wifianalyzer.newDownload()
+    const link = await wififusion.newDownload()
     await link.fill(origin.url())
 
-    const dialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
+    const dialog = wififusion.page.getByRole('dialog', { name: 'New download' })
     await dialog.getByRole('button', { name: 'Change' }).click()
-    await expect(dialog.getByText(await shown(wifianalyzer, originalDir))).toBeVisible()
+    await expect(dialog.getByText(await shown(wififusion, originalDir))).toBeVisible()
     await dialog.getByRole('button', { name: 'Download' }).click()
 
     // Wait for the download to start and pause it
-    const pauseBtn = wifianalyzer.page.getByRole('button', { name: 'Pause' })
+    const pauseBtn = wififusion.page.getByRole('button', { name: 'Pause' })
     await expect(pauseBtn).toBeVisible()
     await pauseBtn.click()
-    await wifianalyzer.waitForHttpStatus('paused')
+    await wififusion.waitForHttpStatus('paused')
 
     // Change default destination directory in Settings
-    await wifianalyzer.api.updateSettings({ defaultDestinationDir: newDefaultDir })
-    await wifianalyzer.relaunch()
+    await wififusion.api.updateSettings({ defaultDestinationDir: newDefaultDir })
+    await wififusion.relaunch()
 
     // Resume the download
-    const resumeBtn = wifianalyzer.page.getByRole('button', { name: 'Resume' })
+    const resumeBtn = wififusion.page.getByRole('button', { name: 'Resume' })
     await expect(resumeBtn).toBeVisible()
     await resumeBtn.click()
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
 
     // Verify completed file exists in originalDir, not newDefaultDir
     const originalFiles = await readdir(originalDir)
@@ -296,9 +296,9 @@ test.describe('pinned default download location & settings preferences', () => {
     expect(newDefaultFiles.length).toBe(0)
 
     // And verify subsequent new download defaults to newDefaultDir
-    await wifianalyzer.newDownload()
-    const newDialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
-    await expect(newDialog.getByText(await shown(wifianalyzer, newDefaultDir))).toBeVisible()
-    await wifianalyzer.page.keyboard.press('Escape')
+    await wififusion.newDownload()
+    const newDialog = wififusion.page.getByRole('dialog', { name: 'New download' })
+    await expect(newDialog.getByText(await shown(wififusion, newDefaultDir))).toBeVisible()
+    await wififusion.page.keyboard.press('Escape')
   })
 })

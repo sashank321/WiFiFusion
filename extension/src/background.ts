@@ -1,11 +1,11 @@
 import { api } from './api'
 import type { BridgeAddRequest } from '../../src/shared/browserBridge'
-import { browserContext, confirm, reach, send, storeOf, wake, type Reach } from './wifianalyzer'
+import { browserContext, confirm, reach, send, storeOf, wake, type Reach } from './wififusion'
 import { excluded, loadSettings } from './settings'
 
-const MENU_ID = 'download-with-wifianalyzer'
-// WiFiAnalyzer can't tell the extension it has quit, so the toolbar icon checks on a timer.
-const CHECK_ALARM = 'check-wifianalyzer'
+const MENU_ID = 'download-with-wififusion'
+// WiFiFusion can't tell the extension it has quit, so the toolbar icon checks on a timer.
+const CHECK_ALARM = 'check-wififusion'
 
 const openedAt = new Map<number, number>()
 
@@ -17,17 +17,17 @@ async function showState(reached?: Reach): Promise<void> {
   const { capture } = await loadSettings()
   reached ??= await reach()
   const title = !capture
-    ? 'WiFiAnalyzer: capture is off'
+    ? 'WiFiFusion: capture is off'
     : reached === 'closed'
-      ? 'WiFiAnalyzer isn’t open: downloads stay in the browser'
+      ? 'WiFiFusion isn’t open: downloads stay in the browser'
       : reached === 'update'
-        ? 'Update WiFiAnalyzer to use this extension'
-        : 'WiFiAnalyzer'
+        ? 'Update WiFiFusion to use this extension'
+        : 'WiFiFusion'
   await api.action.setIcon({ path: capture && reached === 'ok' ? ICON : ICON_OFF })
   await api.action.setTitle({ title })
 }
 
-/** True when WiFiAnalyzer took the download; otherwise the browser keeps it. */
+/** True when WiFiFusion took the download; otherwise the browser keeps it. */
 async function capture(item: chrome.downloads.DownloadItem): Promise<boolean> {
   const settings = await loadSettings()
   const url = item.finalUrl || item.url
@@ -48,8 +48,8 @@ async function capture(item: chrome.downloads.DownloadItem): Promise<boolean> {
     if (handoff === 'closed') await showState('closed')
     return false
   }
-  // WiFiAnalyzer shows the download only once the browser's copy is gone. Firefox can't hold a download
-  // while WiFiAnalyzer checks it, so a small one may have finished meanwhile: cancelling then does
+  // WiFiFusion shows the download only once the browser's copy is gone. Firefox can't hold a download
+  // while WiFiFusion checks it, so a small one may have finished meanwhile: cancelling then does
   // nothing, and the browser keeps it rather than both ending up with it.
   await api.downloads.cancel(item.id).catch(() => {})
   const [after] = await api.downloads.search({ id: item.id }).catch(() => [])
@@ -61,7 +61,7 @@ async function capture(item: chrome.downloads.DownloadItem): Promise<boolean> {
   return true
 }
 
-/** A link that opens a tab only to download leaves that tab empty once WiFiAnalyzer takes it. */
+/** A link that opens a tab only to download leaves that tab empty once WiFiFusion takes it. */
 async function closeEmptyTab(urls: readonly (string | undefined)[]): Promise<void> {
   const recently = Date.now() - 30_000
   for (const tab of await api.tabs.query({})) {
@@ -72,7 +72,7 @@ async function closeEmptyTab(urls: readonly (string | undefined)[]): Promise<voi
   }
 }
 
-// In Chromium, answering later holds back the browser's own Save As dialog until WiFiAnalyzer has
+// In Chromium, answering later holds back the browser's own Save As dialog until WiFiFusion has
 // decided, so the user is never asked twice. Firefox has no such event.
 const determining = api.downloads.onDeterminingFilename
 if (determining) {
@@ -84,7 +84,7 @@ if (determining) {
   api.downloads.onCreated.addListener((item) => void capture(item))
 }
 
-/** Sent whatever the settings say, and WiFiAnalyzer is started if needed: the user asked for it. */
+/** Sent whatever the settings say, and WiFiFusion is started if needed: the user asked for it. */
 async function sendLink(
   info: chrome.contextMenus.OnClickData,
   tab?: chrome.tabs.Tab
@@ -116,7 +116,7 @@ function createMenu(): void {
   void api.contextMenus.removeAll().then(() =>
     api.contextMenus.create({
       id: MENU_ID,
-      title: 'Download with WiFiAnalyzer',
+      title: 'Download with WiFiFusion',
       contexts: ['link']
     })
   )
@@ -136,10 +136,10 @@ api.tabs.onCreated.addListener((tab) => {
 api.storage.onChanged.addListener(() => void showState())
 
 api.runtime.onMessage.addListener((message) => {
-  const { wakeWiFiAnalyzer, checkWiFiAnalyzer } = message as {
-    wakeWiFiAnalyzer?: boolean
-    checkWiFiAnalyzer?: boolean
+  const { wakeWiFiFusion, checkWiFiFusion } = message as {
+    wakeWiFiFusion?: boolean
+    checkWiFiFusion?: boolean
   }
-  if (checkWiFiAnalyzer) void showState()
-  if (wakeWiFiAnalyzer) void wake().then((woke) => showState(woke ? 'ok' : 'closed'))
+  if (checkWiFiFusion) void showState()
+  if (wakeWiFiFusion) void wake().then((woke) => showState(woke ? 'ok' : 'closed'))
 })

@@ -1,6 +1,6 @@
 # Working in this repository
 
-WiFiAnalyzer is an Electron, React and TypeScript download manager that can split a download across several network connections. It began as an import of the MIT-licensed Plexo. `coursework/` holds separate Computer Networks coursework.
+WiFiFusion is an Electron, React and TypeScript download manager that can split a download across several network connections. It began as an import of the MIT-licensed Plexo. `coursework/` holds separate Computer Networks coursework.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and releases, [HANDOFF.md](HANDOFF.md) for status and measurements, and [HISTORY.md](HISTORY.md) before relying on any commit date.
 

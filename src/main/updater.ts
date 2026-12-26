@@ -59,7 +59,7 @@ export function setAutoUpdate(on: boolean): void {
   set({ autoUpdate: on })
   saveSettings({ autoUpdate: on }).catch((error) => {
     reportFailure('preferences', error)
-    console.error('[wifianalyzer] failed to save the automatic updates setting', error)
+    console.error('[wififusion] failed to save the automatic updates setting', error)
   })
   if (on && state.status === 'available') download()
 }
@@ -74,10 +74,10 @@ function menuItems(): MenuItemConstructorOptions[] {
   } else if (status === 'downloading') {
     items.push({ label: `Downloading ${version}…`, enabled: false })
   } else if (status === 'available') {
-    items.push({ label: `Download WiFiAnalyzer ${version}`, click: download })
+    items.push({ label: `Download WiFiFusion ${version}`, click: download })
   } else if (status === 'error') {
     items.push({
-      label: `Get WiFiAnalyzer ${version} from the Website…`,
+      label: `Get WiFiFusion ${version} from the Website…`,
       click: () => void shell.openExternal(DOWNLOAD_PAGE)
     })
   }
@@ -154,7 +154,7 @@ export function startUpdater(window: () => BrowserWindow | null, autoUpdate: boo
   autoUpdater.on('checking-for-update', () => set({ status: 'checking' }))
   autoUpdater.on('update-not-available', () => {
     set({ status: 'idle', version: undefined })
-    answer('You’re up to date', `WiFiAnalyzer ${app.getVersion()} is the newest version.`)
+    answer('You’re up to date', `WiFiFusion ${app.getVersion()} is the newest version.`)
   })
   autoUpdater.on('update-available', ({ version }) => {
     asked = false
@@ -167,7 +167,7 @@ export function startUpdater(window: () => BrowserWindow | null, autoUpdate: boo
   autoUpdater.on('update-downloaded', ({ version }) => set({ status: 'ready', version }))
   autoUpdater.on('error', (error) => {
     reportFailure('updater', error)
-    console.error('[wifianalyzer] update failed', error)
+    console.error('[wififusion] update failed', error)
     // Before an update is found (offline, GitHub down) there's nothing to show. After, the
     // website still has it — the way an unsigned Mac build, which can't install it, gets it.
     set({ status: state.version ? 'error' : 'idle' })

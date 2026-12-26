@@ -20,18 +20,18 @@ test.afterEach(async () => {
 })
 
 test.describe('torrent downloads', () => {
-  test('a single-file torrent', async ({ wifianalyzer }) => {
+  test('a single-file torrent', async ({ wififusion }) => {
     const data = seededBytes(2 * MB, 11)
     const torrent = await swarm.seed([named(data, 'movie.mkv')], { pieceLength: PIECE })
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data))
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    await wififusion.start(await torrentFileOnDisk(torrent), sha256(data))
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     expect(done.kind).toBe('torrent')
     expect(done.fileName).toBe('movie.mkv')
     expect(done.totalPieces).toBe((2 * MB) / PIECE)
   })
 
-  test('a torrent of several files, published as its folder', async ({ wifianalyzer }) => {
+  test('a torrent of several files, published as its folder', async ({ wififusion }) => {
     const files = [
       named(seededBytes(300 * KB, 21), 'a.bin'),
       named(seededBytes(700 * KB + 3, 22), 'b.bin'),
@@ -42,13 +42,13 @@ test.describe('torrent downloads', () => {
     const expected = treeSha(
       files.map((data) => ({ path: (data as { name?: string }).name!, data }))
     )
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), expected)
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    await wififusion.start(await torrentFileOnDisk(torrent), expected)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     expect(done.fileName).toBe('Album')
   })
 
   test('pause, quit, relaunch and resume: the pieces already done aren’t fetched again', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const data = seededBytes(6 * MB, 31)
     const file = named(data, 'big.iso')
@@ -58,15 +58,15 @@ test.describe('torrent downloads', () => {
       torrent = await swarm.seed([file], { pieceLength: PIECE, uploadLimit: 300 * KB })
     }
 
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data))
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded >= 2 * MB, 30_000)
-    await wifianalyzer.relaunch()
-    const paused = await wifianalyzer.waitForTorrentStatus('paused')
+    const id = await wififusion.start(await torrentFileOnDisk(torrent), sha256(data))
+    await wififusion.waitUntil((state) => state.bytesDownloaded >= 2 * MB, 30_000)
+    await wififusion.relaunch()
+    const paused = await wififusion.waitForTorrentStatus('paused')
     expect(paused.bytesDownloaded).toBeGreaterThanOrEqual(2 * MB)
 
     const sentBefore = swarm.uploaded()
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForTorrentStatus('completed', 60_000)
     // What was missing, plus at most a few pieces each peer had half-sent when it stopped.
     expect(swarm.uploaded() - sentBefore).toBeLessThanOrEqual(
       data.length - paused.bytesDownloaded + 6 * PIECE
@@ -84,21 +84,21 @@ test.describe('choosing files', () => {
   const shaOf = (files: Buffer[]): string =>
     treeSha(files.map((data) => ({ path: (data as { name?: string }).name!, data })))
 
-  test('only the chosen files are downloaded and published', async ({ wifianalyzer }) => {
+  test('only the chosen files are downloaded and published', async ({ wififusion }) => {
     const files = album(300 * KB, 61)
     const torrent = await swarm.seed(files, { folder: 'Album', pieceLength: PIECE })
 
     // a and c chosen: b and d never appear, though the pieces at their edges are fetched.
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), shaOf([files[0], files[2]]), {
+    await wififusion.start(await torrentFileOnDisk(torrent), shaOf([files[0], files[2]]), {
       selectedFiles: [0, 2]
     })
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     expect(done.skippedBytes).toBeGreaterThan(0)
     expect(done.bytesDownloaded).toBe(done.totalBytes - done.skippedBytes!)
     expect(done.pieces.filter((piece) => piece.status === 'skipped').length).toBeGreaterThan(0)
   })
 
-  test('the choice is kept through a quit, a relaunch and a resume', async ({ wifianalyzer }) => {
+  test('the choice is kept through a quit, a relaunch and a resume', async ({ wififusion }) => {
     const files = album(1500 * KB, 71)
     let torrent = await swarm.seed(files, {
       folder: 'Set',
@@ -113,24 +113,24 @@ test.describe('choosing files', () => {
       })
     }
 
-    const id = await wifianalyzer.start(
+    const id = await wififusion.start(
       await torrentFileOnDisk(torrent),
       shaOf([files[1], files[3]]),
       {
         selectedFiles: [1, 3]
       }
     )
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded >= 1 * MB, 30_000)
-    const before = await wifianalyzer.currentTorrent()
-    await wifianalyzer.relaunch()
-    const paused = await wifianalyzer.waitForTorrentStatus('paused')
+    await wififusion.waitUntil((state) => state.bytesDownloaded >= 1 * MB, 30_000)
+    const before = await wififusion.currentTorrent()
+    await wififusion.relaunch()
+    const paused = await wififusion.waitForTorrentStatus('paused')
     expect(paused.skippedBytes).toBe(before!.skippedBytes)
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForTorrentStatus('completed', 60_000)
   })
 
   test('the choice changes as it runs: a file dropped never appears, one added comes in', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const files = album(1500 * KB, 81)
     let torrent = await swarm.seed(files, {
@@ -147,19 +147,19 @@ test.describe('choosing files', () => {
     }
 
     // a and b chosen, then b swapped for c before either is near done.
-    const id = await wifianalyzer.start(
+    const id = await wififusion.start(
       await torrentFileOnDisk(torrent),
       shaOf([files[0], files[2]]),
       {
         selectedFiles: [0, 1]
       }
     )
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 0, 30_000)
-    await wifianalyzer.api.chooseTorrentFiles(id, [0, 2])
-    const changed = await wifianalyzer.currentTorrent()
+    await wififusion.waitUntil((state) => state.bytesDownloaded > 0, 30_000)
+    await wififusion.api.chooseTorrentFiles(id, [0, 2])
+    const changed = await wififusion.currentTorrent()
     expect(changed!.status).toBe('downloading')
     expect(changed!.files).toEqual({ chosen: 2, total: 4, selected: [0, 2] })
-    await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+    await wififusion.waitForTorrentStatus('completed', 60_000)
   })
 })
 
@@ -198,43 +198,43 @@ test.describe('names a system can’t save', () => {
   }
 
   test('they download, resume after a relaunch, and are saved under names Windows takes', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const torrent = await seedSlowly()
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree())
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded >= 2 * MB, 30_000)
-    await wifianalyzer.relaunch()
-    const paused = await wifianalyzer.waitForTorrentStatus('paused')
+    const id = await wififusion.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree())
+    await wififusion.waitUntil((state) => state.bytesDownloaded >= 2 * MB, 30_000)
+    await wififusion.relaunch()
+    const paused = await wififusion.waitForTorrentStatus('paused')
     expect(paused.fileName).toBe(WINDOWS ? '[Trix] Blue Box _ Ao no Hako' : TOP)
 
     // What's done is found again where it was saved: only what was missing is fetched.
     const sentBefore = swarm.uploaded()
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForTorrentStatus('completed', 60_000)
     expect(swarm.uploaded() - sentBefore).toBeLessThanOrEqual(
       total - paused.bytesDownloaded + 8 * PIECE
     )
   })
 
   test('the files not chosen are removed under the names they were saved as', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const torrent = await swarm.seed(files, { folder: TOP, pieceLength: PIECE, inMemory: true })
     // The pieces at the chosen files' edges write part of notes., CON.txt, NUL and x./a.bin too.
     const chosen = [0, 3, 6]
-    await wifianalyzer.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree(chosen), {
+    await wififusion.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree(chosen), {
       selectedFiles: chosen
     })
-    await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    await wififusion.waitForTorrentStatus('completed', 30_000)
   })
 
-  test('cancelled partway, nothing of it is left', async ({ wifianalyzer }) => {
+  test('cancelled partway, nothing of it is left', async ({ wififusion }) => {
     const torrent = await seedSlowly()
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree())
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded >= 1 * MB, 30_000)
-    await wifianalyzer.api.cancelDownload(id)
+    const id = await wififusion.start(await torrentFileOnDisk(torrent, 'blue-box'), savedTree())
+    await wififusion.waitUntil((state) => state.bytesDownloaded >= 1 * MB, 30_000)
+    await wififusion.api.cancelDownload(id)
     // The checks see to it that nothing is left at the destination.
-    await wifianalyzer.waitForTorrentStatus('cancelled')
+    await wififusion.waitForTorrentStatus('cancelled')
   })
 })
 
@@ -251,60 +251,60 @@ test.describe('torrents over two networks', () => {
     return torrent
   }
 
-  test('both networks carry peers and deliver pieces', async ({ wifianalyzer }) => {
+  test('both networks carry peers and deliver pieces', async ({ wififusion }) => {
     const data = seededBytes(4 * MB, 41)
     const torrent = await seedThree(data, 'both.bin', 1 * MB)
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), {
+    await wififusion.start(await torrentFileOnDisk(torrent), sha256(data), {
       networks: ['a', 'b']
     })
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     for (const id of ['a', 'b']) {
       const network = done.networks.find((entry) => entry.id === id)!
       expect(network.bytesDownloaded, `network ${id} delivered pieces`).toBeGreaterThan(0)
     }
     const seen = new Set(
-      wifianalyzer.sessions.flat().flatMap((state) => (state.kind === 'torrent' ? state.peers : []))
+      wififusion.sessions.flat().flatMap((state) => (state.kind === 'torrent' ? state.peers : []))
     )
     expect(new Set([...seen].map((peer) => peer.interfaceId))).toEqual(new Set(['a', 'b']))
   })
 
-  test('switching a network off moves its peers to the other', async ({ wifianalyzer }) => {
+  test('switching a network off moves its peers to the other', async ({ wififusion }) => {
     const data = seededBytes(6 * MB, 42)
     const torrent = await seedThree(data, 'switch.bin', 300 * KB)
 
-    const id = await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), {
+    const id = await wififusion.start(await torrentFileOnDisk(torrent), sha256(data), {
       networks: ['a', 'b']
     })
-    await wifianalyzer.waitUntil(
+    await wififusion.waitUntil(
       (state) => state.networks.every((network) => network.bytesDownloaded > 0),
       30_000
     )
-    await wifianalyzer.api.setDownloadNetwork(id, 'b', false)
-    await wifianalyzer.waitUntil(
+    await wififusion.api.setDownloadNetwork(id, 'b', false)
+    await wififusion.waitUntil(
       (state) => state.kind === 'torrent' && !state.peers.some((peer) => peer.interfaceId === 'b')
     )
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+    const done = await wififusion.waitForTorrentStatus('completed', 60_000)
     expect(done.networks.find((network) => network.id === 'b')?.enabled).toBe(false)
   })
 
-  test('one seeder is reached over both networks, and fills both', async ({ wifianalyzer }) => {
+  test('one seeder is reached over both networks, and fills both', async ({ wififusion }) => {
     const data = seededBytes(8 * MB, 44)
     const torrent = await swarm.seed([named(data, 'twin.bin')], {
       pieceLength: PIECE,
       uploadLimit: 1 * MB
     })
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), {
+    await wififusion.start(await torrentFileOnDisk(torrent), sha256(data), {
       networks: ['a', 'b']
     })
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     for (const id of ['a', 'b']) {
       const network = done.networks.find((entry) => entry.id === id)!
       expect(network.bytesDownloaded, `network ${id} delivered pieces`).toBeGreaterThan(0)
     }
     const seen = new Set(
-      wifianalyzer.sessions.flat().flatMap((state) => (state.kind === 'torrent' ? state.peers : []))
+      wififusion.sessions.flat().flatMap((state) => (state.kind === 'torrent' ? state.peers : []))
     )
     expect(new Set([...seen].map((peer) => peer.interfaceId))).toEqual(new Set(['a', 'b']))
   })
@@ -313,10 +313,10 @@ test.describe('torrents over two networks', () => {
 test.describe('uploading', () => {
   test.skip(!LAN_ADDRESS, 'needs a second local address to stand in for the network')
   // A USB-tethered network, the one kind once left out: every network uploads, whatever its kind.
-  test.use({ appEnv: { WIFIANALYZER_E2E_INTERFACES: `b=${LAN_ADDRESS}==usb` } })
+  test.use({ appEnv: { WIFIFUSION_E2E_INTERFACES: `b=${LAN_ADDRESS}==usb` } })
 
   test('peers get pieces back over every network, USB-tethered ones too', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const data = seededBytes(4 * MB, 51)
     const torrent = await swarm.seed([named(data, 'shared.bin')], {
@@ -324,23 +324,23 @@ test.describe('uploading', () => {
       uploadLimit: 400 * KB
     })
     const other = await swarm.leech(torrent)
-    let fromWiFiAnalyzer = 0
+    let fromWiFiFusion = 0
     let connected = false
     other.on('wire', (wire: Wire, address: string) => {
-      // WiFiAnalyzer dials over network b, from the LAN address. A dual-stack listener reports it
+      // WiFiFusion dials over network b, from the LAN address. A dual-stack listener reports it
       // IPv4-mapped: ::ffff:<address>:<port>.
       if (!address.replace(/^::ffff:/, '').startsWith(`${LAN_ADDRESS}:`)) return
       connected = true
-      wire.on('download', (bytes: number) => (fromWiFiAnalyzer += bytes))
+      wire.on('download', (bytes: number) => (fromWiFiFusion += bytes))
     })
 
-    await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data), { networks: ['b'] })
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 60_000)
-    expect(connected, 'WiFiAnalyzer connected to the other client').toBe(true)
-    expect(fromWiFiAnalyzer, 'what the other client received from WiFiAnalyzer').toBeGreaterThan(0)
-    // What WiFiAnalyzer shows it sent: at least what arrived (a little may still be in flight at the end).
+    await wififusion.start(await torrentFileOnDisk(torrent), sha256(data), { networks: ['b'] })
+    const done = await wififusion.waitForTorrentStatus('completed', 60_000)
+    expect(connected, 'WiFiFusion connected to the other client').toBe(true)
+    expect(fromWiFiFusion, 'what the other client received from WiFiFusion').toBeGreaterThan(0)
+    // What WiFiFusion shows it sent: at least what arrived (a little may still be in flight at the end).
     const sentOverB = done.networks.find((network) => network.id === 'b')?.bytesUploaded ?? 0
-    expect(sentOverB).toBeGreaterThanOrEqual(fromWiFiAnalyzer)
+    expect(sentOverB).toBeGreaterThanOrEqual(fromWiFiFusion)
     expect(done.bytesUploaded).toBe(sentOverB)
     // Nothing is moving once it's done.
     expect(done.uploadSpeedBytesPerSec ?? 0).toBe(0)
@@ -349,7 +349,7 @@ test.describe('uploading', () => {
 
 test.describe('managing trackers', () => {
   test('a torrent with an unreachable tracker finds the seeder after addTorrentTrackers', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const data = seededBytes(1 * MB, 61)
     const torrent = await swarm.seed([named(data, 'isolated.bin')], { pieceLength: PIECE })
@@ -360,17 +360,17 @@ test.describe('managing trackers', () => {
     const rewritten = toTorrentFile(parsed)
     const torrentPath = await torrentFileOnDisk({ ...torrent, torrentFile: rewritten })
 
-    const id = await wifianalyzer.start(torrentPath, sha256(data))
+    const id = await wififusion.start(torrentPath, sha256(data))
     await new Promise((resolve) => setTimeout(resolve, 500))
-    const initial = await wifianalyzer.current()
+    const initial = await wififusion.current()
     expect(initial?.bytesDownloaded ?? 0).toBe(0)
 
-    await wifianalyzer.api.addTorrentTrackers(id, realAnnounce)
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    await wififusion.api.addTorrentTrackers(id, realAnnounce)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     expect(done.bytesDownloaded).toBe(1 * MB)
   })
 
-  test('trackers added while paused survive relaunch', async ({ wifianalyzer }) => {
+  test('trackers added while paused survive relaunch', async ({ wififusion }) => {
     const data = seededBytes(1 * MB, 62)
     const torrent = await swarm.seed([named(data, 'paused-trackers.bin')], { pieceLength: PIECE })
     const { default: parseTorrent, toTorrentFile } = await import('parse-torrent' as string)
@@ -380,24 +380,24 @@ test.describe('managing trackers', () => {
     const rewritten = toTorrentFile(parsed)
     const torrentPath = await torrentFileOnDisk({ ...torrent, torrentFile: rewritten })
 
-    const id = await wifianalyzer.start(torrentPath, sha256(data))
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForTorrentStatus('paused')
+    const id = await wififusion.start(torrentPath, sha256(data))
+    await wififusion.api.pauseDownload(id)
+    await wififusion.waitForTorrentStatus('paused')
 
-    await wifianalyzer.api.addTorrentTrackers(id, realAnnounce)
-    const beforeRelaunch = await wifianalyzer.api.torrentTrackers(id)
+    await wififusion.api.addTorrentTrackers(id, realAnnounce)
+    const beforeRelaunch = await wififusion.api.torrentTrackers(id)
     expect(beforeRelaunch.customTrackers).toEqual(realAnnounce)
 
-    await wifianalyzer.relaunch()
-    const afterRelaunch = await wifianalyzer.api.torrentTrackers(id)
+    await wififusion.relaunch()
+    const afterRelaunch = await wififusion.api.torrentTrackers(id)
     expect(afterRelaunch.customTrackers).toEqual(realAnnounce)
 
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForTorrentStatus('completed', 30_000)
     expect(done.bytesDownloaded).toBe(1 * MB)
   })
 
-  test('a private torrent refuses added trackers', async ({ wifianalyzer }) => {
+  test('a private torrent refuses added trackers', async ({ wififusion }) => {
     const data = seededBytes(1 * MB, 63)
     const torrent = await swarm.seed([named(data, 'private.bin')], { pieceLength: PIECE })
     const { default: parseTorrent, toTorrentFile } = await import('parse-torrent' as string)
@@ -407,12 +407,12 @@ test.describe('managing trackers', () => {
     const rewritten = toTorrentFile(parsed)
     const torrentPath = await torrentFileOnDisk({ ...torrent, torrentFile: rewritten })
 
-    const id = await wifianalyzer.start(torrentPath, sha256(data))
-    const trackers = await wifianalyzer.api.torrentTrackers(id)
+    const id = await wififusion.start(torrentPath, sha256(data))
+    const trackers = await wififusion.api.torrentTrackers(id)
     expect(trackers.isPrivate).toBe(true)
 
     await expect(
-      wifianalyzer.api.addTorrentTrackers(id, ['http://127.0.0.1:1234/announce'])
+      wififusion.api.addTorrentTrackers(id, ['http://127.0.0.1:1234/announce'])
     ).rejects.toThrow(/private/i)
   })
 })

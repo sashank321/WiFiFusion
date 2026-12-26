@@ -1,10 +1,10 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { TelegramMediaType } from '../src/shared/types'
-import { expect, test, type WiFiAnalyzerApp } from './fixtures'
+import { expect, test, type WiFiFusionApp } from './fixtures'
 import { seededBytes } from './origin'
 
-// Downloading from Telegram: the service is the e2e double (WIFIANALYZER_E2E_TELEGRAM_FAKE=1), so
+// Downloading from Telegram: the service is the e2e double (WIFIFUSION_E2E_TELEGRAM_FAKE=1), so
 // the real transfer, manager, queue and persistence run against a source that serves seeded
 // bytes and inflicts the DC's faults — a flood-wait, a stale file reference, per-region caps
 // on the request size, and a photo whose size only the download itself learns.
@@ -16,15 +16,15 @@ const KB = 1024
  * would fail here. The bytes match because the double's generator and `seededBytes` are the
  * same xorshift from the same seed. */
 async function expectDownloadedBytes(
-  wifianalyzer: WiFiAnalyzerApp,
+  wififusion: WiFiFusionApp,
   namePrefix: string,
   size: number,
   seed: number
 ): Promise<void> {
-  const names = await readdir(wifianalyzer.dirs.dest)
+  const names = await readdir(wififusion.dirs.dest)
   const name = names.find((entry) => entry.startsWith(namePrefix))
   expect(name, `${namePrefix} should be in the destination`).toBeDefined()
-  const actual = await readFile(join(wifianalyzer.dirs.dest, name!))
+  const actual = await readFile(join(wififusion.dirs.dest, name!))
   expect(
     actual.equals(seededBytes(size, seed)),
     `${namePrefix}'s bytes should match the fake's seeded output`
@@ -33,29 +33,29 @@ async function expectDownloadedBytes(
 
 test.use({
   appEnv: {
-    WIFIANALYZER_E2E_TELEGRAM_FAKE: '1',
+    WIFIFUSION_E2E_TELEGRAM_FAKE: '1',
     // 500ms a chunk: a 3 MiB file takes ~3s, leaving a solid window to pause it mid-flight.
-    WIFIANALYZER_E2E_TELEGRAM_DELAY_MS: '500'
+    WIFIFUSION_E2E_TELEGRAM_DELAY_MS: '500'
   }
 })
 
 async function startItem(
-  wifianalyzer: WiFiAnalyzerApp,
+  wififusion: WiFiFusionApp,
   messageId: number,
   mediaType: TelegramMediaType,
   fileName: string,
   totalBytes: number
 ): Promise<string> {
-  return wifianalyzer.api.startDownload({
+  return wififusion.api.startDownload({
     kind: 'telegram',
     messageId,
     mediaType,
     url: `telegram://saved-messages/${messageId}`,
-    destinationDir: wifianalyzer.dirs.dest,
+    destinationDir: wififusion.dirs.dest,
     suggestedFileName: fileName,
     totalBytes,
     supportsRanges: true,
-    interfaceIds: (await wifianalyzer.api.listInterfaces()).map((iface) => iface.id),
+    interfaceIds: (await wififusion.api.listInterfaces()).map((iface) => iface.id),
     etag: null,
     lastModified: null
   })
@@ -63,40 +63,39 @@ async function startItem(
 
 test.describe('Telegram Saved Messages downloads', () => {
   test('signs in through the dialog, lists media, and downloads a video and a photo @smoke', async ({
-    wifianalyzer
+    wififusion
   }) => {
     // The dialog saves where the app's destination setting says: point it at the test's folder
     // and relaunch, so the files land where the byte check reads them.
-    await wifianalyzer.api.updateSettings({ destinationDir: wifianalyzer.dirs.dest })
-    await wifianalyzer.relaunch()
+    await wififusion.api.updateSettings({ destinationDir: wififusion.dirs.dest })
+    await wififusion.relaunch()
 
-    await wifianalyzer.page.getByRole('button', { name: 'Telegram' }).first().click()
-    await wifianalyzer.page.locator('#tg-api-id').fill('12345')
-    await wifianalyzer.page.locator('#tg-api-hash').fill('fake-hash')
-    await wifianalyzer.page.locator('#tg-phone').fill('+1 555 010 1234')
-    await wifianalyzer.page.getByRole('button', { name: 'Send code' }).click()
+    await wififusion.page.getByRole('button', { name: 'Telegram' }).first().click()
+    await wififusion.page.locator('#tg-api-id').fill('12345')
+    await wififusion.page.locator('#tg-api-hash').fill('fake-hash')
+    await wififusion.page.locator('#tg-phone').fill('+1 555 010 1234')
+    await wififusion.page.getByRole('button', { name: 'Send code' }).click()
 
     // Signed in: the media browser is there, the login form isn't.
-    const list = wifianalyzer.page.getByRole('group', { name: 'Saved Messages media' })
+    const list = wififusion.page.getByRole('group', { name: 'Saved Messages media' })
     await list.waitFor()
-    await expect(wifianalyzer.page.locator('#tg-api-id')).toHaveCount(0)
+    await expect(wififusion.page.locator('#tg-api-id')).toHaveCount(0)
     await expect(list).toContainText('clip.mp4')
     await expect(list).toContainText('shot.jpg')
 
-    await wifianalyzer.page.getByText('clip.mp4').click()
-    await wifianalyzer.page.getByText('shot.jpg').click()
-    await wifianalyzer.page.getByRole('button', { name: /Download 2/ }).click()
+    await wififusion.page.getByText('clip.mp4').click()
+    await wififusion.page.getByText('shot.jpg').click()
+    await wififusion.page.getByRole('button', { name: /Download 2/ }).click()
 
     await expect
       .poll(
-        async () =>
-          (await wifianalyzer.all()).filter((state) => state.status === 'completed').length,
+        async () => (await wififusion.all()).filter((state) => state.status === 'completed').length,
         {
           timeout: 30_000
         }
       )
       .toBe(2)
-    const finished = (await wifianalyzer.all()).filter((state) => state.status === 'completed')
+    const finished = (await wififusion.all()).filter((state) => state.status === 'completed')
     // The video's size was known ahead; the photo's size only the download itself learned.
     // (Completion order and name suffixes aren't: whichever finished first sorts first.)
     const video = finished.find((state) => state.fileName.startsWith('clip'))
@@ -104,41 +103,41 @@ test.describe('Telegram Saved Messages downloads', () => {
     expect(video?.totalBytes).toBe(3 * KB * KB)
     expect(photo?.totalBytes).toBe(2 * KB * KB)
     // And the bytes are the fake's, in the right places.
-    await expectDownloadedBytes(wifianalyzer, 'clip', 3 * KB * KB, 11)
-    await expectDownloadedBytes(wifianalyzer, 'shot', 2 * KB * KB, 22)
+    await expectDownloadedBytes(wififusion, 'clip', 3 * KB * KB, 11)
+    await expectDownloadedBytes(wififusion, 'shot', 2 * KB * KB, 22)
   })
 
   test('a flaky file survives a flood-wait, a stale file reference and region caps', async ({
-    wifianalyzer
+    wififusion
   }) => {
-    const id = await startItem(wifianalyzer, 3, 'document', 'flaky.zip', 3 * KB * KB)
-    const done = await wifianalyzer.waitForStatus('completed', 30_000)
+    const id = await startItem(wififusion, 3, 'document', 'flaky.zip', 3 * KB * KB)
+    const done = await wififusion.waitForStatus('completed', 30_000)
     expect(done.id).toBe(id)
     expect(done.totalBytes).toBe(3 * KB * KB)
-    await expectDownloadedBytes(wifianalyzer, 'flaky', 3 * KB * KB, 33)
+    await expectDownloadedBytes(wififusion, 'flaky', 3 * KB * KB, 33)
   })
 
-  test('a paused download resumes after a relaunch', async ({ wifianalyzer }) => {
-    const id = await startItem(wifianalyzer, 1, 'video', 'clip.mp4', 3 * KB * KB)
+  test('a paused download resumes after a relaunch', async ({ wififusion }) => {
+    const id = await startItem(wififusion, 1, 'video', 'clip.mp4', 3 * KB * KB)
     // Pause straight away: the chunks take 500ms each, so this lands mid-download.
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForStatus('paused', 15_000)
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForStatus('paused', 15_000)
     expect(paused.id).toBe(id)
 
-    await wifianalyzer.relaunch()
-    const restored = (await wifianalyzer.all()).find((state) => state.id === id)
+    await wififusion.relaunch()
+    const restored = (await wififusion.all()).find((state) => state.id === id)
     expect(restored?.status).toBe('paused')
 
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForStatus('completed', 30_000)
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForStatus('completed', 30_000)
     expect(done.id).toBe(id)
   })
 
-  test('keeps to the speed limit', async ({ wifianalyzer }) => {
-    await wifianalyzer.api.updateSettings({ speedLimit: 512 * KB })
+  test('keeps to the speed limit', async ({ wififusion }) => {
+    await wififusion.api.updateSettings({ speedLimit: 512 * KB })
     const started = Date.now()
-    await startItem(wifianalyzer, 1, 'video', 'clip.mp4', 3 * KB * KB)
-    await wifianalyzer.waitForStatus('completed', 30_000)
+    await startItem(wififusion, 1, 'video', 'clip.mp4', 3 * KB * KB)
+    await wififusion.waitForStatus('completed', 30_000)
     // 3 MiB at 512 KB/s is 6 s; unthrottled, the fake serves it in under 1 s.
     expect(Date.now() - started).toBeGreaterThan(5_000)
   })

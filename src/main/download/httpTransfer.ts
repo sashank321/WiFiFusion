@@ -70,7 +70,7 @@ interface Attempt {
   /** Aborts this request alone; ChunkRuntime.controller aborts the whole stream. */
   abort: AbortController
   abortReason: AbortReason | null
-  /** What the server's answer cost, for diagnosing slow connections (see WIFIANALYZER_DEBUG). */
+  /** What the server's answer cost, for diagnosing slow connections (see WIFIFUSION_DEBUG). */
   response: { ttfbMs: number; reusedSocket: boolean } | null
 }
 
@@ -123,10 +123,10 @@ interface ChunkRuntime {
   retiring: boolean
 }
 
-// Set WIFIANALYZER_DEBUG=1 to log every request's outcome, how long the server took to answer and
+// Set WIFIFUSION_DEBUG=1 to log every request's outcome, how long the server took to answer and
 // whether it reused a warm connection — what it takes to tell one slow connection from a slow path.
-const debug: (...args: unknown[]) => void = process.env['WIFIANALYZER_DEBUG']
-  ? (...args) => console.debug('[wifianalyzer]', ...args)
+const debug: (...args: unknown[]) => void = process.env['WIFIFUSION_DEBUG']
+  ? (...args) => console.debug('[wififusion]', ...args)
   : () => {}
 
 const MAX_CHUNK_RETRIES = 5

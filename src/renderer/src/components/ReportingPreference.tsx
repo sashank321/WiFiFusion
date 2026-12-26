@@ -22,7 +22,7 @@ function ReportingPreference({
   disabled: boolean
   change: (checked: boolean) => void
 }): React.JSX.Element {
-  const availability = window.wifianalyzer.initialState.reportingAvailability
+  const availability = window.wififusion.initialState.reportingAvailability
   const forcedOff = availability === 'do-not-track'
   return (
     <section className="grid gap-2">
@@ -64,7 +64,7 @@ function ReportingPreference({
 }
 
 async function saveChoice(choice: boolean): Promise<void> {
-  await window.wifianalyzer.updateSettings({ v1ErrorReporting: choice })
+  await window.wififusion.updateSettings({ v1ErrorReporting: choice })
   useAppStore.setState({ v1ErrorReporting: choice })
 }
 
@@ -97,7 +97,7 @@ export function PrivacyPage(): React.JSX.Element {
 }
 
 export function WelcomeDialog(): React.JSX.Element {
-  const availability = window.wifianalyzer.initialState.reportingAvailability
+  const availability = window.wififusion.initialState.reportingAvailability
   const [choice, setChoice] = useState(availability !== 'do-not-track')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)

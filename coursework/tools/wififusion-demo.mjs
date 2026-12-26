@@ -13,7 +13,7 @@ const { _electron: electron } = await import(
     pathToFileURL(join(root, 'node_modules/playwright/index.mjs'))
 )
 await mkdir(resolve('work/runs/downloads'), { recursive: true })
-const artifacts = await mkdtemp(resolve('work/runs/downloads', 'wifianalyzer-live-'))
+const artifacts = await mkdtemp(resolve('work/runs/downloads', 'wififusion-live-'))
 const profile = join(artifacts, 'profile')
 const downloads = join(artifacts, 'downloads')
 const reportPath = join(artifacts, 'report.json')
@@ -73,12 +73,12 @@ function projectNetwork(network) {
 }
 
 const environment = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('WIFIANALYZER_E2E_'))
+    Object.entries(process.env).filter(([key]) => !key.startsWith('WIFIFUSION_E2E_'))
 )
 const app = await electron.launch({
     args: [root],
     cwd: root,
-    env: { ...environment, WIFIANALYZER_USER_DATA: profile },
+    env: { ...environment, WIFIFUSION_USER_DATA: profile },
     timeout: 45_000
 })
 app.process().stderr?.on('data', (output) => console.error(String(output).trim()))
@@ -86,7 +86,7 @@ try {
     const page = await app.firstWindow()
     await page.waitForLoadState('domcontentloaded')
     const api = (method, ...args) =>
-        page.evaluate(([method, args]) => window.wifianalyzer[method](...args), [method, args])
+        page.evaluate(([method, args]) => window.wififusion[method](...args), [method, args])
     await api('updateSettings', {
         v1ErrorReporting: false,
         autoUpdate: false,
@@ -102,14 +102,14 @@ try {
     assert.equal(
         await api('deviceBindingSupported'),
         true,
-        'WiFiAnalyzer native device binding is unavailable'
+        'WiFiFusion native device binding is unavailable'
     )
     const discovered = await api('listInterfaces')
     const targets = [wifiAddress, tetherAddress].map((address) => {
         const adapter = discovered.find((candidate) =>
             candidate.addresses.some((item) => item.address === address)
         )
-        assert(adapter, `WiFiAnalyzer did not list the expected adapter address ${address}`)
+        assert(adapter, `WiFiFusion did not list the expected adapter address ${address}`)
         return { id: adapter.id, name: adapter.displayName, address }
     })
     assert.notEqual(targets[0].id, targets[1].id)
@@ -212,7 +212,7 @@ try {
     )
     const downloadsButton = page.getByRole('button', { name: 'Downloads', exact: true })
     if ((await downloadsButton.count()) === 1) await downloadsButton.click()
-    await page.screenshot({ path: join(artifacts, 'wifianalyzer-demo.png') })
+    await page.screenshot({ path: join(artifacts, 'wififusion-demo.png') })
     assert(
         report.bothPathsVerified,
         'Both physical uplinks were selected, but one carried less than 1 MiB of the payload'

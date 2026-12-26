@@ -18,7 +18,7 @@ Download performance depends on the connections and file server. Adapter activit
 
 ## Run from source
 
-Use Node.js 22.13 or later and npm 9 or later. Run npm ci and npm run build, then double-click Open WiFiAnalyzer.cmd on Windows.
+Use Node.js 22.13 or later and npm 9 or later. Run npm ci and npm run build, then double-click Open WiFiFusion.cmd on Windows.
 
 ```sh
 npm ci

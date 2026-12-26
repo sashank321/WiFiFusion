@@ -1,4 +1,4 @@
-/* Versioned entries record inherited release notes. Unreleased entries track WiFiAnalyzer changes. */
+/* Versioned entries record inherited release notes. Unreleased entries track WiFiFusion changes. */
 /*
  * What's new in each version: the top of its GitHub Release's notes (scripts/release-notes.mjs).
  * A version tag with no entry here doesn't build (.github/workflows/release.yml), so add the
@@ -9,13 +9,13 @@
 ;(function (root) {
   'use strict'
 
-  root.WiFiAnalyzerChangelog = [
+  root.WiFiFusionChangelog = [
     {
       version: 'unreleased',
       items: [
         {
           kind: 'improved',
-          title: 'WiFiAnalyzer desktop branding',
+          title: 'WiFiFusion desktop branding',
           text: 'The new name and signal icon appear throughout the desktop app and installers. First-run setup brings the crash-report preference into a single screen.'
         },
         {
@@ -41,7 +41,7 @@
         {
           kind: 'new',
           title: 'Usenet support',
-          text: 'Add an NZB file and WiFiAnalyzer downloads it from your news server, then repairs and unpacks it for you. Add a backup server for anything the main one is missing.'
+          text: 'Add an NZB file and WiFiFusion downloads it from your news server, then repairs and unpacks it for you. Add a backup server for anything the main one is missing.'
         },
         {
           kind: 'new',
@@ -56,7 +56,7 @@
         {
           kind: 'new',
           title: 'Never run out of space',
-          text: 'WiFiAnalyzer shows the free space where you save, and warns you before a download won’t fit.'
+          text: 'WiFiFusion shows the free space where you save, and warns you before a download won’t fit.'
         },
         {
           kind: 'new',
@@ -76,7 +76,7 @@
         {
           kind: 'new',
           title: 'Crash reports',
-          text: 'If something goes wrong, WiFiAnalyzer can send a short report so it can be fixed. Your links, files and networks are never sent. Turn it off anytime in Settings → Privacy.'
+          text: 'If something goes wrong, WiFiFusion can send a short report so it can be fixed. Your links, files and networks are never sent. Turn it off anytime in Settings → Privacy.'
         },
         {
           kind: 'improved',
@@ -106,17 +106,17 @@
         {
           kind: 'new',
           title: 'Automatic updates',
-          text: 'New versions download in the background and install when you restart. The update button in the bottom bar shows how far along it is. Turn automatic updates off there, or in the WiFiAnalyzer menu on a Mac.'
+          text: 'New versions download in the background and install when you restart. The update button in the bottom bar shows how far along it is. Turn automatic updates off there, or in the WiFiFusion menu on a Mac.'
         },
         {
           kind: 'new',
           title: 'Scheduled downloads',
-          text: 'Let downloads run only at set times, like overnight, under Networks → Speed & data limits. Outside those times they wait in the queue. WiFiAnalyzer needs to be running for them to start.'
+          text: 'Let downloads run only at set times, like overnight, under Networks → Speed & data limits. Outside those times they wait in the queue. WiFiFusion needs to be running for them to start.'
         },
         {
           kind: 'new',
           title: 'Downloads from your browser',
-          text: 'The WiFiAnalyzer extension for Chrome, Edge and Firefox hands a download to WiFiAnalyzer with your sign-in, so files behind a login download as they do in the browser.'
+          text: 'The WiFiFusion extension for Chrome, Edge and Firefox hands a download to WiFiFusion with your sign-in, so files behind a login download as they do in the browser.'
         },
         {
           kind: 'new',
@@ -131,7 +131,7 @@
         {
           kind: 'fixed',
           title: 'Smaller fixes',
-          text: 'Servers that answered WiFiAnalyzer’s first check with the whole file now download in parallel, and file names sent encoded (like `=?UTF-8?B?…?=`) are saved readable.'
+          text: 'Servers that answered WiFiFusion’s first check with the whole file now download in parallel, and file names sent encoded (like `=?UTF-8?B?…?=`) are saved readable.'
         }
       ]
     },
@@ -151,7 +151,7 @@
         {
           kind: 'new',
           title: 'Speed and data limits',
-          text: 'Set a total speed limit, a limit per network, and Slow mode for calls. Give a network a daily, weekly or monthly data allowance and WiFiAnalyzer stops using it once it is spent.'
+          text: 'Set a total speed limit, a limit per network, and Slow mode for calls. Give a network a daily, weekly or monthly data allowance and WiFiFusion stops using it once it is spent.'
         },
         {
           kind: 'new',
@@ -216,7 +216,7 @@
         {
           kind: 'faster',
           title: 'Picks its own stream count',
-          text: 'Each network starts with 4 streams and WiFiAnalyzer adds more only while they actually add speed, so the streams setting is gone.'
+          text: 'Each network starts with 4 streams and WiFiFusion adds more only while they actually add speed, so the streams setting is gone.'
         },
         {
           kind: 'faster',
@@ -226,7 +226,7 @@
         {
           kind: 'improved',
           title: 'Writes straight to your folder',
-          text: 'Downloads go into a `.wifianalyzer` file in the folder you chose and take their real name when they finish, with no copy at the end.'
+          text: 'Downloads go into a `.wififusion` file in the folder you chose and take their real name when they finish, with no copy at the end.'
         },
         {
           kind: 'improved',
@@ -236,7 +236,7 @@
         {
           kind: 'improved',
           title: 'Windows installer options',
-          text: 'Choose where WiFiAnalyzer is installed, and whether it adds a desktop shortcut.'
+          text: 'Choose where WiFiFusion is installed, and whether it adds a desktop shortcut.'
         }
       ]
     },
@@ -251,7 +251,7 @@
         {
           kind: 'new',
           title: 'Same-network warning',
-          text: 'WiFiAnalyzer warns you when two selected connections are on the same local network, since Windows only uses one adapter then.'
+          text: 'WiFiFusion warns you when two selected connections are on the same local network, since Windows only uses one adapter then.'
         },
         {
           kind: 'improved',

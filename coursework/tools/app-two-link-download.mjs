@@ -1,4 +1,4 @@
-// Real download in the WiFiAnalyzer app: Wi-Fi only, then Wi-Fi + USB phone, then Wi-Fi only.
+// Real download in the WiFiFusion app: Wi-Fi only, then Wi-Fi + USB phone, then Wi-Fi only.
 // Run from coursework/: node tools/app-two-link-download.mjs
 // The combined run uses mobile data for the phone's share of a 146 MB file.
 import assert from 'node:assert/strict'
@@ -42,14 +42,14 @@ for (const [index, mode] of ['wifi', 'both', 'wifi'].entries()) {
     const app = await _electron.launch({
         args: [root],
         cwd: root,
-        env: { ...process.env, WIFIANALYZER_USER_DATA: profile }
+        env: { ...process.env, WIFIFUSION_USER_DATA: profile }
     })
     try {
         const page = await app.firstWindow()
         const field = page.getByRole('textbox', { name: 'File URL' })
         await field.waitFor()
-        assert(await page.evaluate(() => window.wifianalyzer.deviceBindingSupported()))
-        const routed = (await page.evaluate(() => window.wifianalyzer.listInterfaces()))
+        assert(await page.evaluate(() => window.wififusion.deviceBindingSupported()))
+        const routed = (await page.evaluate(() => window.wififusion.listInterfaces()))
             .filter((i) => i.hasGateway)
             .map((i) => i.id)
         assert(
@@ -66,13 +66,13 @@ for (const [index, mode] of ['wifi', 'both', 'wifi'].entries()) {
                 throw new Error('Download did not finish in three minutes')
             const alerts = await page.locator('.fdbt-link-form [role=alert]').allTextContents()
             if (alerts.length) throw new Error(alerts.join(' '))
-            const state = (await page.evaluate(() => window.wifianalyzer.listDownloads()))[0]?.state
+            const state = (await page.evaluate(() => window.wififusion.listDownloads()))[0]?.state
             if (state?.status === 'error') throw new Error(state.error)
             if (!shot && state?.bytesDownloaded > expectedBytes / 2) {
                 await page.screenshot({ path: join(run, 'halfway.png') })
                 shot = true
             }
-            ;[file] = await page.evaluate(() => window.wifianalyzer.listHistory())
+            ;[file] = await page.evaluate(() => window.wififusion.listHistory())
             await delay(200)
         }
         const seconds = (file.completedAt - file.startedAt) / 1000

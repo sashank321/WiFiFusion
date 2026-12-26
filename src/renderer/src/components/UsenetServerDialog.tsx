@@ -64,7 +64,7 @@ export function UsenetServerButton({ host }: { host: string }): React.JSX.Elemen
         size="xs"
         aria-label={`Usenet server ${host}: change settings`}
         onClick={() => {
-          void window.wifianalyzer
+          void window.wififusion
             .usenetServer()
             .then(setServer)
             .catch(() => setServer(null))
@@ -128,7 +128,7 @@ function UsenetServerForm({
     setBusy('test')
     setResult(null)
     try {
-      await window.wifianalyzer.testUsenetServer(input(), backup)
+      await window.wififusion.testUsenetServer(input(), backup)
       setResult({ ok: true, text: 'Connected and signed in.' })
     } catch (error) {
       setResult({ ok: false, text: describeError(error) })
@@ -143,8 +143,8 @@ function UsenetServerForm({
     try {
       onSaved(
         await (backup
-          ? window.wifianalyzer.saveUsenetBackup(input())
-          : window.wifianalyzer.saveUsenetServer(input()))
+          ? window.wififusion.saveUsenetBackup(input())
+          : window.wififusion.saveUsenetServer(input()))
       )
     } catch (error) {
       setResult({ ok: false, text: describeError(error) })
@@ -264,8 +264,8 @@ function UsenetServerForm({
         </div>
         {server?.passwordInMemory && (
           <p className={hintClass}>
-            This computer has no keychain WiFiAnalyzer can use, so your password is kept only until
-            WiFiAnalyzer quits.
+            This computer has no keychain WiFiFusion can use, so your password is kept only until
+            WiFiFusion quits.
           </p>
         )}
       </div>

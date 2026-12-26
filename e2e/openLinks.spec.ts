@@ -1,11 +1,11 @@
 import type { Locator } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { electronArgs, expect, PROJECT_ROOT, test, type WiFiAnalyzerApp } from './fixtures'
+import { electronArgs, expect, PROJECT_ROOT, test, type WiFiFusionApp } from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
-// Links the OS hands WiFiAnalyzer — a magnet link clicked in a browser, a .torrent opened from the file
+// Links the OS hands WiFiFusion — a magnet link clicked in a browser, a .torrent opened from the file
 // manager — open New download with it filled in, for the user to look at and start; nothing starts
 // on its own.
 
@@ -21,34 +21,34 @@ async function aTorrentFile(): Promise<string> {
   }
 }
 
-const linkField = (wifianalyzer: WiFiAnalyzerApp): Locator =>
-  wifianalyzer.page.getByRole('textbox', { name: 'Link' })
+const linkField = (wififusion: WiFiFusionApp): Locator =>
+  wififusion.page.getByRole('textbox', { name: 'Link' })
 
 test.describe('links handed over by the OS', () => {
   test('a .torrent on the command line (Windows, Linux) fills in the link', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const path = await aTorrentFile()
-    await wifianalyzer.quit()
-    await wifianalyzer.launch({}, [path])
+    await wififusion.quit()
+    await wififusion.launch({}, [path])
 
-    await expect(linkField(wifianalyzer)).toHaveValue(path)
-    await expect(wifianalyzer.page.getByRole('group', { name: 'Files' })).toBeVisible({
+    await expect(linkField(wififusion)).toHaveValue(path)
+    await expect(wififusion.page.getByRole('group', { name: 'Files' })).toBeVisible({
       timeout: 15_000
     })
     // Shown, not started.
-    expect(await wifianalyzer.current()).toBeNull()
+    expect(await wififusion.current()).toBeNull()
   })
 
   test('a second launch hands its magnet link to the first window, and exits', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const electronBinary = createRequire(__filename)('electron') as string
     const second = spawn(electronBinary, electronArgs(PROJECT_ROOT, [MAGNET]), {
       env: {
         ...process.env,
-        WIFIANALYZER_USER_DATA: wifianalyzer.dirs.userData,
-        WIFIANALYZER_E2E_HIDE_WINDOW: '1'
+        WIFIFUSION_USER_DATA: wififusion.dirs.userData,
+        WIFIFUSION_E2E_HIDE_WINDOW: '1'
       },
       stdio: ['ignore', 'pipe', 'pipe']
     })
@@ -66,14 +66,14 @@ test.describe('links handed over by the OS', () => {
     } finally {
       if (second.exitCode === null && second.signalCode === null) second.kill('SIGKILL')
     }
-    await expect(linkField(wifianalyzer)).toHaveValue(MAGNET)
+    await expect(linkField(wififusion)).toHaveValue(MAGNET)
   })
 
   test('macOS’s open-url and open-file fill in the link; anything else is ignored', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const emit = (event: 'open-url' | 'open-file', link: string): Promise<unknown> =>
-      wifianalyzer.evaluateMain(
+      wififusion.evaluateMain(
         ({ app }, [name, value]) => app.emit(name, { preventDefault: () => undefined }, value),
         [event, link] as const
       )
@@ -81,13 +81,13 @@ test.describe('links handed over by the OS', () => {
     await emit('open-url', 'https://example.com/not-a-torrent')
     await emit('open-file', '/no/such/file.torrent')
     // Neither is taken: New download doesn't open for them.
-    await expect(linkField(wifianalyzer)).toBeHidden()
+    await expect(linkField(wififusion)).toBeHidden()
 
     await emit('open-url', MAGNET)
-    await expect(linkField(wifianalyzer)).toHaveValue(MAGNET)
+    await expect(linkField(wififusion)).toHaveValue(MAGNET)
 
     const path = await aTorrentFile()
     await emit('open-file', path)
-    await expect(linkField(wifianalyzer)).toHaveValue(path)
+    await expect(linkField(wififusion)).toHaveValue(path)
   })
 })

@@ -42,7 +42,7 @@ export function QuickDownload(): React.JSX.Element {
     setSamplePending(sampleSizeMB !== undefined)
     setPhase('checking')
     try {
-      const probe = await window.wifianalyzer.probeUrl(link)
+      const probe = await window.wififusion.probeUrl(link)
       if (pending.current !== token) return
       if (probe.kind !== 'http') {
         if (sampleSizeMB !== undefined) throw new Error('The sample file is unavailable.')
@@ -57,8 +57,8 @@ export function QuickDownload(): React.JSX.Element {
       }
       // A phone may disconnect or rejoin during DNS, redirects, or a slow header response.
       const [interfaces, usage] = await Promise.all([
-        window.wifianalyzer.listInterfaces(),
-        window.wifianalyzer.networkUsage()
+        window.wififusion.listInterfaces(),
+        window.wififusion.networkUsage()
       ])
       if (pending.current !== token) return
       const { networkPreferences, destinationDir } = useAppStore.getState()
@@ -93,9 +93,9 @@ export function QuickDownload(): React.JSX.Element {
       )
       if (sampleSizeMB !== undefined) {
         request.sampleSizeMB = sampleSizeMB
-        request.suggestedFileName = `WiFiAnalyzer-${sampleSizeMB}MB.bin`
+        request.suggestedFileName = `WiFiFusion-${sampleSizeMB}MB.bin`
       }
-      const id = await window.wifianalyzer.startDownload(request)
+      const id = await window.wififusion.startDownload(request)
       if (pending.current !== token) return
       setUrl('')
       useAppStore.setState({ startedUrl: link, view: { name: 'download', id } })

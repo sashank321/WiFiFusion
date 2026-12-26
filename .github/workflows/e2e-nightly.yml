@@ -33,7 +33,7 @@ jobs:
       run:
         shell: bash
     env:
-      WIFIANALYZER_CHAOS_RUNS: ${{ github.event.inputs.chaos_runs || '50' }}
+      WIFIFUSION_CHAOS_RUNS: ${{ github.event.inputs.chaos_runs || '50' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,23 +60,23 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npx playwright test --grep-invert @chaos
         env:
-          WIFIANALYZER_E2E_SKIP_BUILD: '1'
-          WIFIANALYZER_E2E_RESULTS: results/suite.json
+          WIFIFUSION_E2E_SKIP_BUILD: '1'
+          WIFIFUSION_E2E_RESULTS: results/suite.json
 
       - name: Full suite (Windows)
         if: runner.os == 'Windows'
         run: npx playwright test --grep-invert @chaos
         env:
-          WIFIANALYZER_E2E_SKIP_BUILD: '1'
-          WIFIANALYZER_E2E_RESULTS: results/suite.json
+          WIFIFUSION_E2E_SKIP_BUILD: '1'
+          WIFIFUSION_E2E_RESULTS: results/suite.json
 
       - name: Random sequences (reported only)
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test --grep @chaos
         env:
-          WIFIANALYZER_E2E_SKIP_BUILD: '1'
-          WIFIANALYZER_E2E_RESULTS: results/chaos.json
+          WIFIFUSION_E2E_SKIP_BUILD: '1'
+          WIFIFUSION_E2E_RESULTS: results/chaos.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-chaos
 
       - name: Race-prone tests, repeated (reported only)
@@ -84,8 +84,8 @@ jobs:
         continue-on-error: true
         run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test e2e/lifecycle.spec.ts e2e/recovery.spec.ts --repeat-each=10
         env:
-          WIFIANALYZER_E2E_SKIP_BUILD: '1'
-          WIFIANALYZER_E2E_RESULTS: results/repeated.json
+          WIFIFUSION_E2E_SKIP_BUILD: '1'
+          WIFIFUSION_E2E_RESULTS: results/repeated.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-repeated
 
       - name: Upload results

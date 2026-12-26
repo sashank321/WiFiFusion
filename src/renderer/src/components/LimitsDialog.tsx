@@ -246,7 +246,7 @@ function GeneralPage({
     const dir = draft.defaultDestinationDir
     if (!dir) return
     let disposed = false
-    void window.wifianalyzer
+    void window.wififusion
       .freeSpace(dir)
       .then((bytes) => {
         if (!disposed) setMissingPath(bytes === null ? dir : null)
@@ -298,7 +298,7 @@ function GeneralPage({
             size="sm"
             onClick={async () => {
               const chosen =
-                await window.wifianalyzer.chooseDestinationFolder(effectiveDestinationDir)
+                await window.wififusion.chooseDestinationFolder(effectiveDestinationDir)
               if (chosen) change({ defaultDestinationDir: chosen })
             }}
           >
@@ -441,7 +441,7 @@ function NetworkPage({
     setError(null)
     try {
       if (reset === 'usage') {
-        await window.wifianalyzer.resetNetworkUsage(id)
+        await window.wififusion.resetNetworkUsage(id)
         onUsageReset()
       } else change({ speedLimit: undefined, dataLimit: undefined })
       setReset(null)
@@ -462,7 +462,7 @@ function NetworkPage({
       <div className="flex flex-col gap-1 pb-3">
         <h3 className="font-sans text-[18px] leading-none font-semibold">{name}</h3>
         <div className="font-mono text-[12px] text-muted-foreground">
-          {formatBytes(used)} used by WiFiAnalyzer {dataUsageLabel(period)}
+          {formatBytes(used)} used by WiFiFusion {dataUsageLabel(period)}
         </div>
       </div>
 
@@ -599,7 +599,7 @@ function UsenetPage({
     setBusy(true)
     setError(null)
     try {
-      onServerSaved(await window.wifianalyzer.saveUsenetBackup(null))
+      onServerSaved(await window.wififusion.saveUsenetBackup(null))
       setRemoving(false)
     } catch (cause) {
       setError(describeError(cause))
@@ -896,7 +896,7 @@ function LimitsEditor({
   const [usenetEnabled, setUsenetEnabled] = useState<boolean | undefined>(undefined)
   const shownUsenetEnabled = usenetEnabled ?? usenet?.enabled ?? true
   useEffect(() => {
-    void window.wifianalyzer
+    void window.wififusion
       .usenetServer()
       .then(setUsenet)
       .catch(() => setUsenet(null))
@@ -928,12 +928,12 @@ function LimitsEditor({
       }
     }
     try {
-      await window.wifianalyzer.updateSettings(patch)
+      await window.wififusion.updateSettings(patch)
       useAppStore.setState(patch)
       // Last, as switching off stops running NZBs: not done when the rest failed to save.
       if (usenet && usenetEnabled !== undefined && usenetEnabled !== usenet.enabled) {
         // The server as it is, every field kept. No password given: the saved one stays.
-        setUsenet(await window.wifianalyzer.saveUsenetServer({ ...usenet, enabled: usenetEnabled }))
+        setUsenet(await window.wififusion.saveUsenetServer({ ...usenet, enabled: usenetEnabled }))
       }
       onClose()
     } catch (cause) {

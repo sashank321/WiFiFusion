@@ -419,7 +419,7 @@ a {
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 6 8;
-  animation: wifianalyzerFlow 1s linear infinite;
+  animation: wififusionFlow 1s linear infinite;
   transition: opacity 0.4s;
 }
 .flow.off {
@@ -440,7 +440,7 @@ a {
 .flow-out.off {
   opacity: 0.2;
 }
-@keyframes wifianalyzerFlow {
+@keyframes wififusionFlow {
   to {
     stroke-dashoffset: -30;
   }

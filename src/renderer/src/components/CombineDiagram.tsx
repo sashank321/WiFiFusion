@@ -127,7 +127,7 @@ export function CombineDiagram({
               style={
                 style.seconds !== undefined
                   ? {
-                      animationName: 'wifianalyzer-dash',
+                      animationName: 'wififusion-dash',
                       animationDuration: `${style.seconds}s`,
                       animationTimingFunction: 'linear',
                       animationIterationCount: 'infinite'
@@ -147,7 +147,7 @@ export function CombineDiagram({
             strokeDasharray="1 1"
             data-testid="combine-draw-in"
             style={{
-              animation: 'wifianalyzer-draw-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards'
+              animation: 'wififusion-draw-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards'
             }}
           />
         )}
@@ -187,7 +187,7 @@ export function CombineDiagram({
           style={{
             transformBox: 'fill-box',
             transformOrigin: 'center',
-            animation: 'wifianalyzer-pulse 800ms ease-out forwards'
+            animation: 'wififusion-pulse 800ms ease-out forwards'
           }}
         />
       )}

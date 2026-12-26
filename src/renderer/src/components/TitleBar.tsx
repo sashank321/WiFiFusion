@@ -2,7 +2,7 @@ import { APP_NAME } from '@shared/branding'
 import appIcon from '../../../../resources/icon-dark.png'
 import { TITLE_BAR_HEIGHT } from '../theme'
 
-const isMac = window.wifianalyzer.platform === 'darwin'
+const isMac = window.wififusion.platform === 'darwin'
 
 /** The app's brand on a strip the window is
  * dragged by. The OS's own controls sit over it (see main/index.ts): macOS's traffic lights at

@@ -100,7 +100,7 @@ function BigStat({
 /** "+12 MB/s" beside the total speed for a moment after a network joins the download, or
  * "−8 MB/s" after one drops out: the moment the total changed, and why. Always rendered, so it
  * is a live region a screen reader is already watching when the text arrives; its text comes
- * and goes with useCombineFlow, and only its arrival is animated (see wifianalyzer-rise-in). */
+ * and goes with useCombineFlow, and only its arrival is animated (see wififusion-rise-in). */
 function SpeedChange({
   change,
   visual,
@@ -120,7 +120,7 @@ function SpeedChange({
           className="inline-block font-mono text-[11px] leading-none font-semibold whitespace-nowrap tabular-nums"
           style={{
             color: joined ? visual.solid : 'var(--text-tertiary)',
-            animation: 'wifianalyzer-rise-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both'
+            animation: 'wififusion-rise-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both'
           }}
         >
           <span className="sr-only">{`${visual.name} ${joined ? 'joined' : 'dropped out'}: `}</span>
@@ -660,7 +660,7 @@ export const DownloadingScreen = memo(function DownloadingScreen({
                 blocks={download.kind === 'torrent' ? undefined : download.blocks}
                 usenet={download.kind === 'nzb'}
                 onSwitch={(enabled) =>
-                  void window.wifianalyzer.setDownloadNetwork(download.id, row.id, enabled)
+                  void window.wififusion.setDownloadNetwork(download.id, row.id, enabled)
                 }
               />
             ))}

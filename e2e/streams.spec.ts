@@ -6,15 +6,15 @@ import { isProbe } from './origin'
 // server that limits it in each of the ways that matter.
 
 test.describe('automatic stream count', () => {
-  const peakStreams = (wifianalyzer: { sessions: DownloadState[][] }): number =>
+  const peakStreams = (wififusion: { sessions: DownloadState[][] }): number =>
     Math.max(
-      ...wifianalyzer.sessions
+      ...wififusion.sessions
         .at(-1)!
         .map((state) => (state.kind === 'http' ? state.streams.length : 0))
     )
 
   test('a server that turns extra connections away keeps the ones it accepted', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 96 * BLOCK, bytesPerSecond: 256 * 1024 })
@@ -28,19 +28,19 @@ test.describe('automatic stream count', () => {
       return { status: 503 }
     })
 
-    await wifianalyzer.start(origin.url(), origin.sha256, { connections: 'auto' })
-    const state = await wifianalyzer.waitForHttpStatus('completed', 40_000)
-    expect(peakStreams(wifianalyzer), 'more streams were tried').toBe(8)
+    await wififusion.start(origin.url(), origin.sha256, { connections: 'auto' })
+    const state = await wififusion.waitForHttpStatus('completed', 40_000)
+    expect(peakStreams(wififusion), 'more streams were tried').toBe(8)
     expect(state.streams).toHaveLength(4)
     expect(origin.log.some((request) => request.status === 503)).toBe(true)
   })
 
   test.describe('left unanswered', () => {
     // As in the app, a request with no answer is noticed as silent before it times out.
-    test.use({ appEnv: { WIFIANALYZER_E2E_STALL_MS: '20000' } })
+    test.use({ appEnv: { WIFIFUSION_E2E_STALL_MS: '20000' } })
 
     test('a server that leaves extra connections unanswered keeps the ones it answers', async ({
-      wifianalyzer,
+      wififusion,
       serve
     }) => {
       const origin = await serve({ size: 256 * BLOCK, bytesPerSecond: 256 * 1024 })
@@ -54,18 +54,18 @@ test.describe('automatic stream count', () => {
         return 'stallHeaders'
       })
 
-      await wifianalyzer.start(origin.url(), origin.sha256, { connections: 'auto' })
-      const state = await wifianalyzer.waitForHttpStatus('completed', 40_000)
-      expect(peakStreams(wifianalyzer), 'more streams were tried').toBe(8)
+      await wififusion.start(origin.url(), origin.sha256, { connections: 'auto' })
+      const state = await wififusion.waitForHttpStatus('completed', 40_000)
+      expect(peakStreams(wififusion), 'more streams were tried').toBe(8)
       expect(state.streams).toHaveLength(4)
     })
   })
 
   test.describe('waited out', () => {
-    test.use({ appEnv: { WIFIANALYZER_E2E_SERVER_BUSY_MS: '60000' } })
+    test.use({ appEnv: { WIFIFUSION_E2E_SERVER_BUSY_MS: '60000' } })
 
     test('a server busy for everyone at first is waited out, not taken as a connection limit', async ({
-      wifianalyzer,
+      wififusion,
       serve
     }) => {
       const origin = await serve({ size: 96 * BLOCK, bytesPerSecond: 256 * 1024 })
@@ -76,25 +76,25 @@ test.describe('automatic stream count', () => {
         return Date.now() < busyUntil ? { status: 503 } : undefined
       })
 
-      await wifianalyzer.start(origin.url(), origin.sha256, { connections: 'auto' })
-      const state = await wifianalyzer.waitForHttpStatus('completed', 40_000)
+      await wififusion.start(origin.url(), origin.sha256, { connections: 'auto' })
+      const state = await wififusion.waitForHttpStatus('completed', 40_000)
       expect(origin.log.some((request) => request.status === 503)).toBe(true)
       // Every stream was turned away alike, so none was closed for it, and the count still grew.
-      expect(peakStreams(wifianalyzer), 'the count grew once the server served').toBeGreaterThan(8)
+      expect(peakStreams(wififusion), 'the count grew once the server served').toBeGreaterThan(8)
       expect(state.streams.length).toBeGreaterThan(8)
     })
   })
 
   test('a count picked on the start screen is kept rather than grown', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 96 * BLOCK, bytesPerSecond: 256 * 1024 })
-    await wifianalyzer.start(origin.url(), origin.sha256, {
+    await wififusion.start(origin.url(), origin.sha256, {
       connections: 'auto',
       streamsPerNetwork: 4
     })
-    await wifianalyzer.waitForHttpStatus('completed', 40_000)
-    expect(peakStreams(wifianalyzer), 'Auto would have doubled to 8 and on').toBe(4)
+    await wififusion.waitForHttpStatus('completed', 40_000)
+    expect(peakStreams(wififusion), 'Auto would have doubled to 8 and on').toBe(4)
   })
 })

@@ -243,7 +243,7 @@ export function TorrentFiles({
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let stale = false
-    void window.wifianalyzer.torrentFiles(downloadId).then((entries) => {
+    void window.wififusion.torrentFiles(downloadId).then((entries) => {
       if (!stale) setFiles(entries)
     })
     return () => {
@@ -262,7 +262,7 @@ export function TorrentFiles({
     }
     setError(null)
     const chosen = files.flatMap((_, index) => (next.includes(index) ? [] : [index]))
-    window.wifianalyzer
+    window.wififusion
       .chooseTorrentFiles(downloadId, chosen)
       .catch((cause) => setError(describeError(cause)))
   }

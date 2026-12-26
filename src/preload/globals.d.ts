@@ -1,7 +1,7 @@
-import type { WiFiAnalyzerApi } from './index'
+import type { WiFiFusionApi } from './index'
 
 declare global {
   interface Window {
-    wifianalyzer: WiFiAnalyzerApi
+    wififusion: WiFiFusionApi
   }
 }

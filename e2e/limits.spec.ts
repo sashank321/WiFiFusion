@@ -12,65 +12,65 @@ import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 const KB = 1024
 
 test.describe('speed and data limits', () => {
-  test('a total speed limit holds a download to it', async ({ wifianalyzer, serve }) => {
+  test('a total speed limit holds a download to it', async ({ wififusion, serve }) => {
     const origin = await serve({ size: 16 * BLOCK })
-    await wifianalyzer.api.updateSettings({ speedLimit: 256 * KB })
+    await wififusion.api.updateSettings({ speedLimit: 256 * KB })
     const started = Date.now()
-    await wifianalyzer.start(origin.url(), origin.sha256)
-    await wifianalyzer.waitForHttpStatus('completed', 30_000)
+    await wififusion.start(origin.url(), origin.sha256)
+    await wififusion.waitForHttpStatus('completed', 30_000)
     // 1 MB at 256 KB/s: four seconds, less the second's worth a bucket may hold.
     expect(Date.now() - started).toBeGreaterThan(2500)
   })
 
   test('slow mode holds downloads to its speed, the default one included', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 96 * BLOCK })
     // Switched on as the status bar does, its speed never changed: 2 MB/s.
-    await wifianalyzer.api.updateSettings({ slowMode: true })
+    await wififusion.api.updateSettings({ slowMode: true })
     const started = Date.now()
-    await wifianalyzer.start(origin.url(), origin.sha256)
-    await wifianalyzer.waitForHttpStatus('completed', 30_000)
+    await wififusion.start(origin.url(), origin.sha256)
+    await wififusion.waitForHttpStatus('completed', 30_000)
     // 6 MB at 2 MB/s: three seconds, less the second's worth a bucket may hold.
     expect(Date.now() - started).toBeGreaterThan(1800)
   })
 
   for (const period of ['day', 'week', 'month'] as const) {
     test(`a network stops at its ${period} limit and resumes when it is raised`, async ({
-      wifianalyzer,
+      wififusion,
       serve
     }) => {
       const origin = await serve({ size: 16 * BLOCK })
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { dataLimit: 4 * BLOCK, dataLimitPeriod: period } }
       })
-      const id = await wifianalyzer.start(origin.url(), origin.sha256)
+      const id = await wififusion.start(origin.url(), origin.sha256)
 
-      const stopped = await wifianalyzer.waitUntil((state) =>
+      const stopped = await wififusion.waitUntil((state) =>
         state.networks.some((network) => network.id === 'a' && network.status === 'limit')
       )
       expect(stopped.status).toBe('downloading')
       expect(stopped.bytesDownloaded).toBeLessThan(16 * BLOCK)
-      expect((await wifianalyzer.api.networkUsage()).a).toBeGreaterThanOrEqual(4 * BLOCK)
+      expect((await wififusion.api.networkUsage()).a).toBeGreaterThanOrEqual(4 * BLOCK)
 
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { dataLimit: 1024 * BLOCK, dataLimitPeriod: period } }
       })
-      await wifianalyzer.waitForHttpStatus('completed')
-      expect((await wifianalyzer.byId(id))?.status).toBe('completed')
+      await wififusion.waitForHttpStatus('completed')
+      expect((await wififusion.byId(id))?.status).toBe('completed')
     })
   }
 
-  test('a torrent under a speed limit still arrives whole', async ({ wifianalyzer }) => {
+  test('a torrent under a speed limit still arrives whole', async ({ wififusion }) => {
     const swarm = await new Swarm().start()
     try {
       const data = seededBytes(1024 * KB, 31)
       const torrent = await swarm.seed([named(data, 'limited.bin')], { pieceLength: 64 * KB })
-      await wifianalyzer.api.updateSettings({ speedLimit: 384 * KB })
+      await wififusion.api.updateSettings({ speedLimit: 384 * KB })
       const started = Date.now()
-      await wifianalyzer.start(await torrentFileOnDisk(torrent), sha256(data))
-      await wifianalyzer.waitForTorrentStatus('completed', 30_000)
+      await wififusion.start(await torrentFileOnDisk(torrent), sha256(data))
+      await wififusion.waitForTorrentStatus('completed', 30_000)
       expect(Date.now() - started).toBeGreaterThan(1500)
     } finally {
       await swarm.stop()
@@ -79,10 +79,10 @@ test.describe('speed and data limits', () => {
 })
 
 test('usage survives period switches and restart, and expired calendar periods reset', async ({
-  wifianalyzer,
+  wififusion,
   dirs
 }) => {
-  await wifianalyzer.quit()
+  await wififusion.quit()
   const now = Date.now()
   await writeFile(
     join(dirs.userData, 'network-usage.json'),
@@ -99,43 +99,43 @@ test('usage survives period switches and restart, and expired calendar periods r
       )
     })
   )
-  await wifianalyzer.launch()
+  await wififusion.launch()
   for (const [period, count] of [
     ['day', 1024],
     ['week', 2048],
     ['month', 3072]
   ] as const) {
-    await wifianalyzer.api.updateSettings({
+    await wififusion.api.updateSettings({
       networkPreferences: { a: { dataLimit: 1024 ** 3, dataLimitPeriod: period } }
     })
-    expect((await wifianalyzer.api.networkUsage()).a).toBe(count)
+    expect((await wififusion.api.networkUsage()).a).toBe(count)
   }
-  await wifianalyzer.quit()
-  await wifianalyzer.launch()
-  expect((await wifianalyzer.api.networkUsage()).a).toBe(3072)
+  await wififusion.quit()
+  await wififusion.launch()
+  expect((await wififusion.api.networkUsage()).a).toBe(3072)
   const future = nextDataReset('month', now).getTime() + 8 * 86400_000
-  await wifianalyzer.evaluateMain((_electron, at) => {
+  await wififusion.evaluateMain((_electron, at) => {
     const original = Date.now
     ;(globalThis as Record<string, unknown>).__originalDateNow = original
     Date.now = () => at
   }, future)
   try {
     for (const period of ['day', 'week', 'month'] as const) {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { dataLimit: 1024 ** 3, dataLimitPeriod: period } }
       })
-      expect((await wifianalyzer.api.networkUsage()).a ?? 0).toBe(0)
+      expect((await wififusion.api.networkUsage()).a ?? 0).toBe(0)
     }
   } finally {
-    await wifianalyzer.evaluateMain(() => {
+    await wififusion.evaluateMain(() => {
       Date.now = (globalThis as Record<string, unknown>).__originalDateNow as () => number
       delete (globalThis as Record<string, unknown>).__originalDateNow
     }, null)
   }
 })
 
-test('existing monthly usage remains available after migration', async ({ wifianalyzer, dirs }) => {
-  await wifianalyzer.quit()
+test('existing monthly usage remains available after migration', async ({ wififusion, dirs }) => {
+  await wififusion.quit()
   await writeFile(
     join(dirs.userData, 'network-usage.json'),
     JSON.stringify({
@@ -143,12 +143,12 @@ test('existing monthly usage remains available after migration', async ({ wifian
       bytes: { a: 12345 }
     })
   )
-  await wifianalyzer.launch()
-  expect((await wifianalyzer.api.networkUsage()).a).toBe(12345)
-  await wifianalyzer.api.updateSettings({ networkPreferences: { a: { dataLimitPeriod: 'day' } } })
-  expect((await wifianalyzer.api.networkUsage()).a).toBe(0)
-  await wifianalyzer.api.updateSettings({ networkPreferences: { a: { dataLimitPeriod: 'month' } } })
-  expect((await wifianalyzer.api.networkUsage()).a).toBe(12345)
+  await wififusion.launch()
+  expect((await wififusion.api.networkUsage()).a).toBe(12345)
+  await wififusion.api.updateSettings({ networkPreferences: { a: { dataLimitPeriod: 'day' } } })
+  expect((await wififusion.api.networkUsage()).a).toBe(0)
+  await wififusion.api.updateSettings({ networkPreferences: { a: { dataLimitPeriod: 'month' } } })
+  expect((await wififusion.api.networkUsage()).a).toBe(12345)
 })
 
 test('calendar periods use local midnight, Monday weeks, and correct year boundaries', () => {
@@ -167,34 +167,34 @@ test('calendar periods use local midnight, Monday weeks, and correct year bounda
 
 for (const period of ['day', 'week', 'month'] as const) {
   test(`resetting ${period} usage preserves other periods and networks and survives restart`, async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: BLOCK })
-    await wifianalyzer.start(origin.url(), origin.sha256)
-    await wifianalyzer.waitForStatus('completed')
-    const before = await wifianalyzer.api.networkUsage()
+    await wififusion.start(origin.url(), origin.sha256)
+    await wififusion.waitForStatus('completed')
+    const before = await wififusion.api.networkUsage()
     const id = Object.keys(before).find((key) => before[key] > 0)!
     expect(id).toBeTruthy()
-    await wifianalyzer.api.updateSettings({
+    await wififusion.api.updateSettings({
       networkPreferences: { [id]: { dataLimitPeriod: period } }
     })
-    await wifianalyzer.api.resetNetworkUsage(id)
-    expect((await wifianalyzer.api.networkUsage())[id]).toBe(0)
+    await wififusion.api.resetNetworkUsage(id)
+    expect((await wififusion.api.networkUsage())[id]).toBe(0)
     for (const [other, bytes] of Object.entries(before)) {
-      if (other !== id) expect((await wifianalyzer.api.networkUsage())[other]).toBe(bytes)
+      if (other !== id) expect((await wififusion.api.networkUsage())[other]).toBe(bytes)
     }
     for (const otherPeriod of ['day', 'week', 'month'] as const) {
       if (otherPeriod === period) continue
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { [id]: { dataLimitPeriod: otherPeriod } }
       })
-      expect((await wifianalyzer.api.networkUsage())[id]).toBe(before[id])
+      expect((await wififusion.api.networkUsage())[id]).toBe(before[id])
     }
-    await wifianalyzer.api.updateSettings({
+    await wififusion.api.updateSettings({
       networkPreferences: { [id]: { dataLimitPeriod: period } }
     })
-    await wifianalyzer.relaunch()
-    expect((await wifianalyzer.api.networkUsage())[id]).toBe(0)
+    await wififusion.relaunch()
+    expect((await wififusion.api.networkUsage())[id]).toBe(0)
   })
 }

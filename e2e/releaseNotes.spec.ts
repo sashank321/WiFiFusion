@@ -4,26 +4,26 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const builds = (version: string): string[] => [
-  `wifianalyzer-${version}-arm64.AppImage`,
-  `wifianalyzer-${version}-arm64.dmg`,
-  `wifianalyzer-${version}-setup.exe`,
-  `wifianalyzer-${version}-x64.dmg`,
-  `wifianalyzer-${version}-x86_64.AppImage`,
-  `wifianalyzer-${version}.aarch64.rpm`,
-  `wifianalyzer-${version}.x86_64.rpm`,
-  `wifianalyzer-${version}-arm64.tar.gz`,
-  `wifianalyzer-${version}-x64.tar.gz`,
-  `wifianalyzer_${version}_amd64.deb`,
-  `wifianalyzer_${version}_arm64.deb`
+  `wififusion-${version}-arm64.AppImage`,
+  `wififusion-${version}-arm64.dmg`,
+  `wififusion-${version}-setup.exe`,
+  `wififusion-${version}-x64.dmg`,
+  `wififusion-${version}-x86_64.AppImage`,
+  `wififusion-${version}.aarch64.rpm`,
+  `wififusion-${version}.x86_64.rpm`,
+  `wififusion-${version}-arm64.tar.gz`,
+  `wififusion-${version}-x64.tar.gz`,
+  `wififusion_${version}_amd64.deb`,
+  `wififusion_${version}_arm64.deb`
 ]
 
 /** What the app's updater reads besides the downloads (see src/main/updater.ts); the release
  * notes never list them. */
 const updateFiles = (version: string): string[] => [
-  `wifianalyzer-${version}-arm64-mac.zip`,
-  `wifianalyzer-${version}-x64-mac.zip`,
-  `wifianalyzer-${version}-arm64-mac.zip.blockmap`,
-  `wifianalyzer-${version}-setup.exe.blockmap`
+  `wififusion-${version}-arm64-mac.zip`,
+  `wififusion-${version}-x64-mac.zip`,
+  `wififusion-${version}-arm64-mac.zip.blockmap`,
+  `wififusion-${version}-setup.exe.blockmap`
 ]
 const channelFiles = ['latest.yml', 'latest-mac.yml', 'latest-linux.yml']
 
@@ -42,7 +42,7 @@ function writeChangelog(root: string, versions: string[]): void {
   }))
   writeFileSync(
     join(root, 'docs/changelog.js'),
-    `module.exports.WiFiAnalyzerChangelog = ${JSON.stringify(entries)}\n`
+    `module.exports.WiFiFusionChangelog = ${JSON.stringify(entries)}\n`
   )
 }
 
@@ -69,7 +69,7 @@ test.describe('release artifact selection @smoke', () => {
       const otherBuilds = ['1.0.0-rc.10', '1.0.0-rc.11', '1.0.0', '11.0.0']
         .filter((other) => other !== version)
         .flatMap((other) => [...builds(other), ...updateFiles(other)])
-      const noise = [`wifianalyzer_${version}_amd64.snap`]
+      const noise = [`wififusion_${version}_amd64.snap`]
       const script = prepareRelease(root, [
         ...expected,
         ...updateFiles(version),

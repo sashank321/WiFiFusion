@@ -11,23 +11,23 @@ import { seededBytes } from './origin'
 const SIZE = 32 * BLOCK
 
 test.describe('restart @smoke', () => {
-  test('normal quit mid-download → relaunch paused → resume', async ({ wifianalyzer, serve }) => {
+  test('normal quit mid-download → relaunch paused → resume', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE })
     const reached = origin.hold(10 * BLOCK + 500)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256, { connections: 2 })
+    const id = await wififusion.start(origin.url(), origin.sha256, { connections: 2 })
     await reached
 
-    await wifianalyzer.quit()
+    await wififusion.quit()
     origin.release()
-    await wifianalyzer.launch()
+    await wififusion.launch()
 
-    const restored = await wifianalyzer.currentHttp()
+    const restored = await wififusion.currentHttp()
     expect(restored?.id).toBe(id)
     expect(restored?.status).toBe('paused')
     expect(restored?.bytesDownloaded).toBeGreaterThan(0)
 
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 })
 
@@ -35,70 +35,70 @@ test.describe('crash (SIGKILL) and recover @smoke', () => {
   // Offsets chosen to leave different part-file and manifest states behind: so early no progress
   // has been saved yet, and mid-block. Chaos covers the moments in between.
   for (const offset of [100, 3 * BLOCK + 777]) {
-    test(`killed with a response held at byte ${offset}`, async ({ wifianalyzer, serve }) => {
+    test(`killed with a response held at byte ${offset}`, async ({ wififusion, serve }) => {
       const origin = await serve({ size: SIZE, seed: offset })
       const reached = origin.hold(offset)
-      const id = await wifianalyzer.start(origin.url(), origin.sha256, { connections: 4 })
+      const id = await wififusion.start(origin.url(), origin.sha256, { connections: 4 })
       await reached
       // Give progress events and the throttled manifest save a chance to (partly) happen.
-      await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 0)
+      await wififusion.waitUntil((state) => state.bytesDownloaded > 0)
 
-      await wifianalyzer.kill()
+      await wififusion.kill()
       origin.release()
-      await wifianalyzer.launch()
+      await wififusion.launch()
 
-      const restored = await wifianalyzer.currentHttp()
+      const restored = await wififusion.currentHttp()
       expect(restored?.id).toBe(id)
       expect(restored?.status).toBe('paused')
 
-      await wifianalyzer.api.resumeDownload(id)
-      await wifianalyzer.waitForHttpStatus('completed')
+      await wififusion.api.resumeDownload(id)
+      await wififusion.waitForHttpStatus('completed')
     })
   }
 })
 
 test.describe('persisted state on disk @smoke', () => {
   async function pausedDownload(
-    wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+    wififusion: import('./fixtures').WiFiFusionApp,
     serve: (o: { size: number; seed?: number }) => Promise<import('./origin').Origin>,
     seed = 1
   ): Promise<{ id: string; origin: import('./origin').Origin }> {
     const origin = await serve({ size: SIZE, seed })
     const reached = origin.hold(8 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForHttpStatus('paused')
+    await wififusion.api.pauseDownload(id)
+    await wififusion.waitForHttpStatus('paused')
     origin.release()
     return { id, origin }
   }
 
   test('a corrupt manifest does not stop the app from starting', async ({
-    wifianalyzer,
+    wififusion,
     serve,
     dirs
   }) => {
-    const { id } = await pausedDownload(wifianalyzer, serve)
-    await wifianalyzer.quit()
+    const { id } = await pausedDownload(wififusion, serve)
+    await wififusion.quit()
     await writeFile(join(dirs.userData, 'downloads', id, 'manifest.json'), 'not json {')
-    await wifianalyzer.launch()
-    expect(await wifianalyzer.currentHttp()).toBeNull()
+    await wififusion.launch()
+    expect(await wififusion.currentHttp()).toBeNull()
     // Nothing can bring it back: its folder is cleared rather than kept forever.
     await expect.poll(() => existsSync(join(dirs.userData, 'downloads', id))).toBe(false)
 
     // And a new download still works.
     const origin = await serve({ size: 4 * BLOCK, seed: 99 })
-    await wifianalyzer.start(origin.url(), origin.sha256)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.start(origin.url(), origin.sha256)
+    await wififusion.waitForHttpStatus('completed')
   })
 
   test('two saved downloads of one partial file: only the newest is restored', async ({
-    wifianalyzer,
+    wififusion,
     serve,
     dirs
   }) => {
-    const { id } = await pausedDownload(wifianalyzer, serve)
-    await wifianalyzer.quit()
+    const { id } = await pausedDownload(wififusion, serve)
+    await wififusion.quit()
 
     // Clone the saved download under another id, dated an hour earlier.
     const root = join(dirs.userData, 'downloads')
@@ -110,35 +110,35 @@ test.describe('persisted state on disk @smoke', () => {
     manifest.state.startedAt -= 3_600_000
     await writeFile(manifestPath, JSON.stringify(manifest))
 
-    await wifianalyzer.launch()
-    expect((await wifianalyzer.currentHttp())?.id).toBe(id)
+    await wififusion.launch()
+    expect((await wififusion.currentHttp())?.id).toBe(id)
     await expect.poll(() => existsSync(join(root, olderId))).toBe(false)
 
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 
   test('staging file deleted while the app was closed → reports lost progress', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
-    await pausedDownload(wifianalyzer, serve)
-    const partial = `${(await wifianalyzer.currentHttp())!.destinationPath}.wifianalyzer`
-    await wifianalyzer.quit()
+    await pausedDownload(wififusion, serve)
+    const partial = `${(await wififusion.currentHttp())!.destinationPath}.wififusion`
+    await wififusion.quit()
     await rm(partial)
-    await wifianalyzer.launch()
-    expect((await wifianalyzer.currentHttp())?.status).toBe('error')
-    expect((await wifianalyzer.currentHttp())?.error).toMatch(/partial download file is missing/)
+    await wififusion.launch()
+    expect((await wififusion.currentHttp())?.status).toBe('error')
+    expect((await wififusion.currentHttp())?.error).toMatch(/partial download file is missing/)
   })
 
   test('downloads an older version saved are cleared, partial data and all', async ({
-    wifianalyzer,
+    wififusion,
     serve,
     dirs
   }) => {
     // A paused download of this version's, which the clearing must leave alone.
-    const { id } = await pausedDownload(wifianalyzer, serve)
-    await wifianalyzer.quit()
+    const { id } = await pausedDownload(wififusion, serve)
+    await wififusion.quit()
     const root = join(dirs.userData, 'downloads')
     const manifest = (folder: string, content: object): Promise<void> =>
       mkdir(join(root, folder), { recursive: true }).then(() =>
@@ -159,7 +159,7 @@ test.describe('persisted state on disk @smoke', () => {
 
     // A layout this version doesn't read, with its staging file beside the destination.
     const laterId = '00000000-0000-4000-8000-000000000005'
-    const staging = join(dirs.dest, 'other.iso.wifianalyzer')
+    const staging = join(dirs.dest, 'other.iso.wififusion')
     await manifest(laterId, {
       version: 5,
       partialPath: staging,
@@ -167,7 +167,7 @@ test.describe('persisted state on disk @smoke', () => {
     })
     await writeFile(staging, seededBytes(1000, 6))
 
-    // An old manifest naming a file that holds something: never WiFiAnalyzer's to delete.
+    // An old manifest naming a file that holds something: never WiFiFusion's to delete.
     const realId = '00000000-0000-4000-8000-000000000003'
     const realFile = join(dirs.dest, 'mine.txt')
     await manifest(realId, {
@@ -176,8 +176,8 @@ test.describe('persisted state on disk @smoke', () => {
     })
     await writeFile(realFile, 'keep me')
 
-    await wifianalyzer.launch()
-    expect((await wifianalyzer.currentHttp())?.id).toBe(id)
+    await wififusion.launch()
+    expect((await wififusion.currentHttp())?.id).toBe(id)
     for (const gone of [join(root, oldId), placeholder, join(root, laterId), staging]) {
       await expect.poll(() => existsSync(gone), { message: `${gone} cleared` }).toBe(false)
     }
@@ -186,25 +186,25 @@ test.describe('persisted state on disk @smoke', () => {
     // Ours, not the download's: out of the way of the end-of-test check for stray files.
     await rm(realFile)
 
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 
   test('a staging file cut short while the app was closed is fetched again', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     // What a power cut can do: the manifest says a block is done, but its data never all
     // reached the disk.
-    const { id } = await pausedDownload(wifianalyzer, serve)
-    const state = (await wifianalyzer.currentHttp())!
+    const { id } = await pausedDownload(wififusion, serve)
+    const state = (await wififusion.currentHttp())!
     const done = state.blocks!.find((block) => block.status === 'completed')!
-    await wifianalyzer.quit()
-    const staging = `${state.destinationPath}.wifianalyzer`
+    await wififusion.quit()
+    const staging = `${state.destinationPath}.wififusion`
     await truncate(staging, done.rangeStart + 1000)
 
-    await wifianalyzer.launch()
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.launch()
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 })

@@ -132,9 +132,9 @@ for (const scenario of [
         cwd: root,
         env: {
             ...process.env,
-            WIFIANALYZER_USER_DATA: profile,
-            WIFIANALYZER_E2E_HIDE_WINDOW: '1',
-            WIFIANALYZER_E2E_INTERFACES: links.join(',')
+            WIFIFUSION_USER_DATA: profile,
+            WIFIFUSION_E2E_HIDE_WINDOW: '1',
+            WIFIFUSION_E2E_INTERFACES: links.join(',')
         }
     })
     const result = { scenario }
@@ -149,7 +149,7 @@ for (const scenario of [
         while (!file) {
             const alerts = await page.locator('.fdbt-link-form [role=alert]').allTextContents()
             if (alerts.length) throw new Error(alerts.join(' '))
-            const state = (await page.evaluate(() => window.wifianalyzer.listDownloads()))[0]?.state
+            const state = (await page.evaluate(() => window.wififusion.listDownloads()))[0]?.state
             if (state?.status === 'error') throw new Error(state.error)
             if (Date.now() - start > 60_000)
                 throw new Error(
@@ -163,7 +163,7 @@ for (const scenario of [
                 phoneMode = scenario.includes('dies') ? 'dead' : 'frozen'
                 if (phoneMode === 'dead') for (const socket of phoneSockets) socket.destroy()
             }
-            ;[file] = await page.evaluate(() => window.wifianalyzer.listHistory())
+            ;[file] = await page.evaluate(() => window.wififusion.listHistory())
             await delay(100)
         }
         result.seconds = +((file.completedAt - file.startedAt) / 1000).toFixed(1)

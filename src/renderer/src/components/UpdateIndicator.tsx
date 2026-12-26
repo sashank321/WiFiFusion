@@ -11,23 +11,23 @@ function describe({ status, version, percent, autoUpdate }: UpdateState): string
     case 'checking':
       return 'Checking for updates…'
     case 'available':
-      return `WiFiAnalyzer ${version} is available`
+      return `WiFiFusion ${version} is available`
     case 'downloading':
-      return `Downloading WiFiAnalyzer ${version}… ${percent}%`
+      return `Downloading WiFiFusion ${version}… ${percent}%`
     case 'ready':
-      return `WiFiAnalyzer ${version} is ready`
+      return `WiFiFusion ${version} is ready`
     case 'error':
-      return `Couldn’t install WiFiAnalyzer ${version}`
+      return `Couldn’t install WiFiFusion ${version}`
     default:
-      return autoUpdate ? 'WiFiAnalyzer updates automatically' : 'Automatic updates are off'
+      return autoUpdate ? 'WiFiFusion updates automatically' : 'Automatic updates are off'
   }
 }
 
 function useUpdateState(): UpdateState {
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle', autoUpdate: true })
   useEffect(() => {
-    const stop = window.wifianalyzer.onUpdateState(setUpdate)
-    window.wifianalyzer.updateState().then(setUpdate, () => {})
+    const stop = window.wififusion.onUpdateState(setUpdate)
+    window.wififusion.updateState().then(setUpdate, () => {})
     return stop
   }, [])
   return update
@@ -72,7 +72,7 @@ export function UpdateIndicator(): React.JSX.Element | null {
     chip = (
       <button
         type="button"
-        onClick={() => void window.wifianalyzer.restartToUpdate()}
+        onClick={() => void window.wififusion.restartToUpdate()}
         className={`${CHIP} text-primary`}
       >
         <CircleArrowUp size={15} strokeWidth={1.3} />
@@ -99,7 +99,7 @@ export function UpdateIndicator(): React.JSX.Element | null {
       <TooltipTrigger render={chip} />
       <TooltipContent>
         {status === 'downloading'
-          ? `WiFiAnalyzer ${update.version} · ${percent}%`
+          ? `WiFiFusion ${update.version} · ${percent}%`
           : status === 'error'
             ? `${describe(update)}. Get it from the website.`
             : describe(update)}
@@ -117,16 +117,16 @@ export function UpdatesPage(): React.JSX.Element {
         Update automatically
         <Switch
           checked={update.autoUpdate}
-          onCheckedChange={(on) => void window.wifianalyzer.setAutoUpdate(on)}
+          onCheckedChange={(on) => void window.wififusion.setAutoUpdate(on)}
         />
       </label>
       <p className="text-sm text-muted-foreground">{describe(update)}</p>
       {update.status === 'available' && (
         <Button
           className="justify-self-start"
-          onClick={() => void window.wifianalyzer.downloadUpdate()}
+          onClick={() => void window.wififusion.downloadUpdate()}
         >
-          Download WiFiAnalyzer {update.version}
+          Download WiFiFusion {update.version}
         </Button>
       )}
       <Button
@@ -135,7 +135,7 @@ export function UpdatesPage(): React.JSX.Element {
         disabled={
           update.status !== 'idle' && update.status !== 'available' && update.status !== 'error'
         }
-        onClick={() => void window.wifianalyzer.checkForUpdates()}
+        onClick={() => void window.wififusion.checkForUpdates()}
       >
         Check for updates
       </Button>

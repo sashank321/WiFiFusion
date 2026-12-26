@@ -6,7 +6,7 @@ import type { Event, StackFrame } from '@sentry/electron/main'
 import { IpcChannels } from '../shared/ipc-channels'
 import type { InitialState } from '../shared/types'
 
-declare const __WIFIANALYZER_SENTRY_DSN__: string
+declare const __WIFIFUSION_SENTRY_DSN__: string
 
 const operations = [
   'unhandled',
@@ -63,8 +63,8 @@ function failureCode(message: string): string | undefined {
 }
 
 function configuredDsn(): string | undefined {
-  if (app.isPackaged) return __WIFIANALYZER_SENTRY_DSN__ || undefined
-  const port = process.env.WIFIANALYZER_E2E_SENTRY_PORT
+  if (app.isPackaged) return __WIFIFUSION_SENTRY_DSN__ || undefined
+  const port = process.env.WIFIFUSION_E2E_SENTRY_PORT
   if (port && /^\d{1,5}$/.test(port) && Number(port) > 0 && Number(port) <= 65535) {
     return 'http://local@127.0.0.1:' + port + '/1'
   }
@@ -193,7 +193,7 @@ function cleanEvent(event: Event, files: Set<string>, release: string): Event {
 async function initialize(dsn: string): Promise<void> {
   const sentry = await import('@sentry/electron/main')
   const files = bundleFiles()
-  const release = 'wifianalyzer@' + app.getVersion()
+  const release = 'wififusion@' + app.getVersion()
   sentry.init({
     dsn,
     release,
@@ -256,7 +256,7 @@ export async function setReporting(on: boolean): Promise<void> {
     initializing ??= initialize(configuredDsn()!).catch(() => {
       enabled = false
       initializing = undefined
-      console.error('[wifianalyzer] could not initialize error reporting')
+      console.error('[wififusion] could not initialize error reporting')
     })
     await initializing
     if (enabled && sdk && !markedRunning) {

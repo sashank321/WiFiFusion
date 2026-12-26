@@ -45,8 +45,8 @@ export function DownloadActionsProvider({
           const results = await Promise.allSettled(
             targets.map((item) =>
               id === 'pause'
-                ? window.wifianalyzer.pauseDownload(item.id)
-                : window.wifianalyzer.resumeDownload(item.id)
+                ? window.wififusion.pauseDownload(item.id)
+                : window.wififusion.resumeDownload(item.id)
             )
           )
           const failed = results.find((result) => result.status === 'rejected')
@@ -55,7 +55,7 @@ export function DownloadActionsProvider({
         case 'next':
           // Each goes to the front in turn, so the last sent is first: they keep the list's order.
           try {
-            for (const item of [...targets].reverse()) await window.wifianalyzer.startNext(item.id)
+            for (const item of [...targets].reverse()) await window.wififusion.startNext(item.id)
             return true
           } catch (cause) {
             return fail(cause)
@@ -63,7 +63,7 @@ export function DownloadActionsProvider({
         case 'earlier':
         case 'later':
           try {
-            await window.wifianalyzer.moveInQueue(targets[0].id, id === 'earlier' ? -1 : 1)
+            await window.wififusion.moveInQueue(targets[0].id, id === 'earlier' ? -1 : 1)
             return true
           } catch (cause) {
             return fail(cause)
@@ -82,7 +82,7 @@ export function DownloadActionsProvider({
           // Only once it's really gone, so the new one can't collide with what's left of it.
           const [item] = targets
           try {
-            await window.wifianalyzer.removeDownload(item.id)
+            await window.wififusion.removeDownload(item.id)
           } catch (cause) {
             return fail(cause)
           }
@@ -97,8 +97,8 @@ export function DownloadActionsProvider({
             const [item] = targets
             const found =
               id === 'open'
-                ? await window.wifianalyzer.openDownload(item.id)
-                : await window.wifianalyzer.revealDownload(item.id)
+                ? await window.wififusion.openDownload(item.id)
+                : await window.wififusion.revealDownload(item.id)
             return found || fail('That file is no longer where it was saved.')
           } catch (cause) {
             return fail(cause)
@@ -140,11 +140,11 @@ export function DownloadActionsProvider({
       const gone = new Set<string>()
       let firstFailure: unknown
       if (clearAll) {
-        await window.wifianalyzer.clearHistory()
+        await window.wififusion.clearHistory()
       } else {
         for (const item of items) {
           try {
-            await window.wifianalyzer.removeDownload(item.id, { trashFile: mode === 'trash' })
+            await window.wififusion.removeDownload(item.id, { trashFile: mode === 'trash' })
             useAppStore.getState().forgetDownload(item.id)
             gone.add(item.id)
           } catch (cause) {

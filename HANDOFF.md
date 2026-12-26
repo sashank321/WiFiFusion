@@ -1,12 +1,12 @@
 # WiFiFusion — project handoff
 
-WiFiFusion is a modified copy of [Plexo](https://github.com/anmolkapil/plexo). See [NOTICE.md](NOTICE.md) for credit and [HISTORY.md](HISTORY.md) for how the project developed. WiFiAnalyzer now means only the CO4 coursework analyzer, though the app's code and file names still use it.
+WiFiFusion is a modified copy of [Plexo](https://github.com/anmolkapil/plexo). See [NOTICE.md](NOTICE.md) for credit and [HISTORY.md](HISTORY.md) for how the project developed. The app was called WiFiAnalyzer before; that name now means only the CO4 coursework analyzer.
 
 ## Repository and launch
 
 - Canonical GitHub repository: https://github.com/sashank321/WiFiFusion
 - Desktop source is at the repository root. The coursework research and prototypes are under `coursework/`.
-- Install Node.js 22.13+ and npm 9+, then run `npm ci` and `npm run build` at the repository root. On Windows, run `Open WiFiAnalyzer.cmd`. `npm run dev` starts development mode.
+- Install Node.js 22.13+ and npm 9+, then run `npm ci` and `npm run build` at the repository root. On Windows, run `Open WiFiFusion.cmd`. `npm run dev` starts development mode.
 
 ## Implementation
 

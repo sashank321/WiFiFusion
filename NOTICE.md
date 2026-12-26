@@ -1,6 +1,6 @@
 # Notice
 
-WiFiFusion is a modified copy of **Plexo**, an open-source download manager by Anmol Kapil. The app was previously called WiFiAnalyzer in this repository, and parts of the code still use that name.
+WiFiFusion is a modified copy of **Plexo**, an open-source download manager by Anmol Kapil. The app was previously called WiFiAnalyzer in this repository.
 
 WiFiFusion is a separate project. It is not run or endorsed by Plexo's author.
 

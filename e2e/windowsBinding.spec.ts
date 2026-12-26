@@ -60,9 +60,9 @@ test.describe('Windows adapter pinning', () => {
   })
 
   test('an adapter that does not exist fails the connection, not the caller', async () => {
-    const socket = connectFrom(undefined, host, port, 'WiFiAnalyzer nonexistent test adapter')
+    const socket = connectFrom(undefined, host, port, 'WiFiFusion nonexistent test adapter')
     const [error] = await once(socket, 'error')
-    expect(error.message).toContain('WiFiAnalyzer nonexistent test adapter')
+    expect(error.message).toContain('WiFiFusion nonexistent test adapter')
   })
 
   test('a pinned connection cancelled mid-connect closes cleanly', async () => {

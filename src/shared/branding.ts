@@ -1,1 +1,1 @@
-export const APP_NAME = 'WiFiAnalyzer'
+export const APP_NAME = 'WiFiFusion'

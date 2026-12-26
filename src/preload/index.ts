@@ -28,7 +28,7 @@ function invoke<K extends keyof IpcContract>(
 const initialState = ipcRenderer.sendSync(IpcChannels.getInitialState) as InitialState
 if (initialState.reportingAvailability === 'configured') hookupIpc()
 
-const wifianalyzerApi = {
+const wififusionApi = {
   platform: process.platform,
   // Sync on purpose — see InitialState. One small read, once, before the renderer's first paint.
   initialState,
@@ -142,18 +142,18 @@ const wifianalyzerApi = {
   }
 }
 
-export type WiFiAnalyzerApi = typeof wifianalyzerApi
+export type WiFiFusionApi = typeof wififusionApi
 
-// Nothing in the renderer needs raw Electron/Node access — only the typed wifianalyzerApi above is
+// Nothing in the renderer needs raw Electron/Node access — only the typed wififusionApi above is
 // exposed. The @electron-toolkit/preload electronAPI (which hands the renderer an unrestricted
 // ipcRenderer.invoke/send/on on any channel) is deliberately not bridged.
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('wifianalyzer', wifianalyzerApi)
+    contextBridge.exposeInMainWorld('wififusion', wififusionApi)
   } catch (error) {
     console.error(error)
   }
 } else {
   // @ts-ignore (define in dts)
-  window.wifianalyzer = wifianalyzerApi
+  window.wififusion = wififusionApi
 }

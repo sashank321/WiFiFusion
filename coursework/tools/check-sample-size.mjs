@@ -17,7 +17,7 @@ await writeFile(join(profile, 'app-settings.json'), JSON.stringify({ destination
 const app = await _electron.launch({
     args: [root],
     cwd: root,
-    env: { ...process.env, WIFIANALYZER_USER_DATA: profile, WIFIANALYZER_E2E_HIDE_WINDOW: '1' }
+    env: { ...process.env, WIFIFUSION_USER_DATA: profile, WIFIFUSION_E2E_HIDE_WINDOW: '1' }
 })
 try {
     const p = await app.firstWindow()
@@ -35,7 +35,7 @@ try {
         const alerts = await p.getByRole('alert').allTextContents()
         if (alerts.length && (await sample.isVisible())) throw new Error(alerts.join(' '))
         const [state] = await p.evaluate(async () =>
-            (await window.wifianalyzer.listDownloads()).map((x) => x.state)
+            (await window.wififusion.listDownloads()).map((x) => x.state)
         )
         if (state?.status === 'error') throw new Error(state.error)
         if (state && Date.now() > report) {
@@ -50,7 +50,7 @@ try {
             )
             report = Date.now() + 15000
         }
-        ;[file] = await p.evaluate(() => window.wifianalyzer.listHistory())
+        ;[file] = await p.evaluate(() => window.wififusion.listHistory())
         if (file) break
         await delay(400)
     }
@@ -58,7 +58,7 @@ try {
     const bytes = (await stat(file.destinationPath)).size
     assert.equal(bytes, size * 1024 ** 2)
     assert.equal(file.bytesDownloaded, bytes)
-    assert.equal(file.fileName, `WiFiAnalyzer-${size}MB.bin`)
+    assert.equal(file.fileName, `WiFiFusion-${size}MB.bin`)
     const result = {
         file: file.fileName,
         bytes,

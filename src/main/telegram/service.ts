@@ -39,15 +39,15 @@ const LIST_PAGE = 50
  * login — the shape of a fast download in Telegram's own desktop client. */
 const FILE_SENDER_POOL = 8
 
-/** WiFiAnalyzer's own api credentials, replaced into release builds at build time (see
+/** WiFiFusion's own api credentials, replaced into release builds at build time (see
  * electron.vite.config.ts). When present, signing in needs only a phone or the QR — the api
  * form becomes an advanced fallback. */
 const BUNDLED_CREDENTIALS: { apiId: number; apiHash: string } | undefined =
-  typeof __WIFIANALYZER_TG_API_ID__ === 'number' &&
-  __WIFIANALYZER_TG_API_ID__ > 0 &&
-  typeof __WIFIANALYZER_TG_API_HASH__ === 'string' &&
-  __WIFIANALYZER_TG_API_HASH__ !== ''
-    ? { apiId: __WIFIANALYZER_TG_API_ID__, apiHash: __WIFIANALYZER_TG_API_HASH__ }
+  typeof __WIFIFUSION_TG_API_ID__ === 'number' &&
+  __WIFIFUSION_TG_API_ID__ > 0 &&
+  typeof __WIFIFUSION_TG_API_HASH__ === 'string' &&
+  __WIFIFUSION_TG_API_HASH__ !== ''
+    ? { apiId: __WIFIFUSION_TG_API_ID__, apiHash: __WIFIFUSION_TG_API_HASH__ }
     : undefined
 
 interface StoredAuth {
@@ -397,7 +397,7 @@ export class TelegramService implements TelegramServiceApi {
     return client
   }
 
-  /** Connects and sends the login code. A release build has WiFiAnalyzer's own credentials bundled,
+  /** Connects and sends the login code. A release build has WiFiFusion's own credentials bundled,
    * so only the phone is asked for; otherwise the user's api_id/api_hash come in too. Stops
    * any QR sign-in that was waiting. */
   async startLogin(input: TelegramCredentials): Promise<void> {
@@ -447,7 +447,7 @@ export class TelegramService implements TelegramServiceApi {
   }
 
   /** Starts a QR sign-in: the dialog is fed fresh login tokens (rendered as a QR that Telegram
-   * rotates) until the user scans one from Settings → Devices. Needs credentials — WiFiAnalyzer's
+   * rotates) until the user scans one from Settings → Devices. Needs credentials — WiFiFusion's
    * own when bundled, else the user's from an earlier sign-in. A two-step-verification
    * account moves the dialog on to its password step after the scan. */
   async startQrLogin(): Promise<void> {
@@ -846,7 +846,7 @@ export class TelegramService implements TelegramServiceApi {
         if (result instanceof Api.upload.FileCdnRedirect) {
           throw new TelegramFileError(
             'other',
-            'Telegram served this file from a CDN, which WiFiAnalyzer can’t fetch.'
+            'Telegram served this file from a CDN, which WiFiFusion can’t fetch.'
           )
         }
         return result.bytes
@@ -1009,7 +1009,7 @@ export class TelegramService implements TelegramServiceApi {
                 apiId: identity?.apiId ?? this.credentials!.apiId,
                 deviceModel: identity?.deviceModel ?? 'Desktop',
                 systemVersion: identity?.systemVersion ?? 'unknown',
-                appVersion: identity?.appVersion ?? 'WiFiAnalyzer',
+                appVersion: identity?.appVersion ?? 'WiFiFusion',
                 systemLangCode: identity?.systemLangCode ?? 'en',
                 langPack: identity?.langPack ?? '',
                 langCode: identity?.langCode ?? 'en',

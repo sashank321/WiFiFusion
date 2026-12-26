@@ -1,5 +1,5 @@
 import { api } from './api'
-import { wifianalyzerPort, reach } from './wifianalyzer'
+import { wififusionPort, reach } from './wififusion'
 import { loadSettings, saveSettings, siteOf } from './settings'
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
@@ -38,12 +38,12 @@ async function renderConnection(): Promise<void> {
   element('dot').className = `dot ${reached === 'ok' ? 'ok' : reached === 'update' ? 'warn' : ''}`
   element('connection').textContent =
     reached === 'ok'
-      ? 'Connected to WiFiAnalyzer'
+      ? 'Connected to WiFiFusion'
       : reached === 'update'
-        ? 'Update WiFiAnalyzer to use this extension'
-        : 'WiFiAnalyzer isn’t open'
-  element('open-wifianalyzer').hidden = reached !== 'closed'
-  const port = wifianalyzerPort()
+        ? 'Update WiFiFusion to use this extension'
+        : 'WiFiFusion isn’t open'
+  element('open-wififusion').hidden = reached !== 'closed'
+  const port = wififusionPort()
   element('port').textContent = port === null ? '' : `127.0.0.1:${port}`
 }
 
@@ -70,9 +70,9 @@ element<HTMLFormElement>('add-site').addEventListener('submit', async (event) =>
   input.value = ''
 })
 
-element('open-wifianalyzer').addEventListener('click', () => {
+element('open-wififusion').addEventListener('click', () => {
   void api.runtime
-    .sendMessage({ wakeWiFiAnalyzer: true })
+    .sendMessage({ wakeWiFiFusion: true })
     .then(() => setTimeout(renderConnection, 4000))
 })
 
