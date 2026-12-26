@@ -28,6 +28,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    # PowerShell, the default on Windows, reads @chaos as a variable.
+    defaults:
+      run:
+        shell: bash
     env:
       WIFIANALYZER_CHAOS_RUNS: ${{ github.event.inputs.chaos_runs || '50' }}
     steps:
