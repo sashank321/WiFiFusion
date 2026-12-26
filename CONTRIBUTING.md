@@ -43,6 +43,7 @@ Keep WiFiAnalyzer running to test download capture. Rebuild and reload the exten
 npm run lint
 npm run typecheck
 npm run format
+npm run test:unit
 npm run test:e2e:smoke
 ```
 
@@ -51,6 +52,15 @@ CI runs these checks on every pull request, with formatting checked rather than 
 `main` takes changes by pull request only: direct pushes and force-pushes are rejected, and CI has to be green before a PR can merge.
 
 Please describe how you checked your change manually (which URL/file size/interfaces you tried) in the PR description.
+
+## Unit tests
+
+`test/unit/` checks pure functions with Vitest: no app, no build, no network. Every one runs on every pull request, so they carry no `@smoke` tag. A test that needs the running app, real sockets, external tools or a check on Windows as well as Linux belongs in `e2e/`.
+
+```bash
+npm run test:unit                               # all of them
+npx vitest test/unit/scheduler.spec.ts          # one file, again on every change
+```
 
 ## End-to-end tests
 
