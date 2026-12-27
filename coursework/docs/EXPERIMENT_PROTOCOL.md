@@ -31,6 +31,13 @@ Start with one feature, `signal_before_percent`, and receiver TCP throughput in 
 
 Save train/test session IDs, counts of valid and excluded rows, software versions, MAE in Mbps for both predictors, and plots. Record the range of signal levels tested. Avoid claiming generalization to different adapters, bands, APs, or sites without additional measurements. For too little or nearly constant data, collect more and report the limitation.
 
+`scripts/train_model.py` implements this evaluation. It adds these choices:
+
+- It gives no verdict from fewer than 3 sessions, fewer than 15 valid tests, or a signal range under 10 points. These are starting points, not proven sample sizes.
+- With exactly three sessions it holds out the latest. With more, it holds out each session in turn.
+- It refuses to combine sessions that differ in access point, band, channel, channel width or server, and it never mixes upload with download.
+- The line drawn on the signal chart is fitted to all valid tests and only describes them. The reported errors come from held-out sessions.
+
 ## Initial channel scoring rule
 
 This rule is a proposed heuristic to implement and evaluate, rather than a measurement of airtime utilization:

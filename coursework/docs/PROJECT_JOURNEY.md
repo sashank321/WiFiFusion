@@ -9,7 +9,7 @@ This file explains the whole project in order: what already existed, what was do
 - **The goal:** speed up downloads by using home Wi-Fi and a phone's mobile data together, from one laptop, without a cable.
 - **What works:** the downloader can use both. The phone joins the same home Wi-Fi and passes part of the download through its mobile data.
 - **What is not proven:** that this is faster in real use. Mobile data was too slow on the test evening to find out.
-- **What is missing:** of the graded CO4 parts, the Wi-Fi logger, channel advisor and iperf3 measurement tool are built. The measurements themselves, the prediction model and the Packet Tracer topology are still to come.
+- **What is missing:** of the graded CO4 parts, the Wi-Fi logger, channel advisor, iperf3 measurement tool and prediction script are built. The measurements, the prediction result and the Packet Tracer topology are still to come.
 
 ## 1. What was there at the start
 
@@ -123,6 +123,12 @@ The [research report](../reports/Combining%20Wi%20Fi%20and%20phone%20data.md) fo
 
 `scripts/measure_throughput.py` runs iperf3 and records the signal just before and after each test. A failed test never becomes a speed of zero. A test is excluded if the laptop changed access point, a reading failed, or a reading was more than five seconds away. It also refuses to measure over anything but Wi-Fi. It has only been tested against the laptop itself, so it has produced no real results yet.
 
+### Step 11: Build the prediction script
+
+**Why:** the code could be written and checked while waiting for the second computer, and deciding the method before seeing any data keeps the evaluation fair.
+
+`scripts/train_model.py` tests whether signal strength predicts speed better than always guessing the average. It holds back whole sessions, and gives no verdict when there is too little data. It has been tested only with invented numbers, so it says nothing yet about the real Wi-Fi.
+
 ## 3. What we learned
 
 1. **One radio on two channels loses the gain.** Using one shared Wi-Fi network avoids that.
@@ -159,7 +165,7 @@ This does not depend on the phone, and should not wait for it. In order:
 
 1. ~~`wifi_logger.py`~~ (done)
 2. Paired iperf3 throughput measurements (tool built; needs a second computer on Ethernet)
-3. Linear regression compared with a mean baseline
+3. Linear regression compared with a mean baseline (script built; needs the measurements)
 4. ~~Channel advisor~~ (built; a before-and-after speed test is still needed)
 5. Three-access-point Packet Tracer topology
 

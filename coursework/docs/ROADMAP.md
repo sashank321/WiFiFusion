@@ -38,6 +38,8 @@ Acceptance: a successful test can be traced from its measurement row to raw outp
 
 ## Stage 3: Analyze and predict
 
+**The script is built** (27 December 2026): `scripts/train_model.py`. It has been tested only with invented measurements, so there is no result yet.
+
 - Inspect coverage across signal levels, distances, and sessions; plot measured throughput against signal.
 - Train a simple `LinearRegression` using pre-test connected signal percentage.
 - Compare with `DummyRegressor(strategy="mean")` on the same held-out sessions.
