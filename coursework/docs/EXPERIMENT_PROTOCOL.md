@@ -21,6 +21,8 @@ The 60-second background logger provides scan history. It does not replace the i
 
 Use a unique `run_id` for every iperf3 invocation and a new raw JSON filename. Save the exact command, UTC start/end times, and exit status. Never replace failures with zeros or selectively remove valid slow runs.
 
+`scripts/measure_throughput.py` follows these steps: it records the reading before and after, applies the five-second limit and the access point check, and writes a row for every test, including failed and excluded ones. Do not run the background logger at the same time without `--cached`, because a scan can disturb a test.
+
 ## Evaluation
 
 Split by whole collection session, using `session_id` as the grouping unit. For an initial three-session campaign, train on two sessions and reserve the third; report that one held-out session gives limited evidence. With more sessions, grouped cross-validation can estimate variability. Keep all repeat measurements from a session together.

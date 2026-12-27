@@ -218,16 +218,24 @@ def utc_now():
 class Session:
     """One collection session: its folder, CSV files and retained raw output."""
 
+    TABLES = ('sessions', 'scans', 'events')
+
     def __init__(self, root, netsh, run=subprocess.run, refresh=None, sleep=time.sleep):
         self.id = f"s-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:4]}"
         self.folder = Path(root) / self.id
         self.netsh, self.run, self.refresh, self.sleep = netsh, run, refresh, sleep
         (self.folder / 'raw').mkdir(parents=True)
         self.headers = {}
-        for name in ('sessions', 'scans', 'events'):
-            header = (PROJECT / f'data/templates/{name}.csv').read_text(encoding='utf-8').splitlines()[0]
-            self.headers[name] = header.split(',')
-            (self.folder / f'{name}.csv').write_text(header + '\n', encoding='utf-8', newline='')
+        for name in self.TABLES:
+            self.add_table(name)
+
+    def add_table(self, name):
+        """Take the columns from the template, and start the file unless this session already has it."""
+        header = (PROJECT / f'data/templates/{name}.csv').read_text(encoding='utf-8').splitlines()[0]
+        self.headers[name] = header.split(',')
+        path = self.folder / f'{name}.csv'
+        if not path.exists():
+            path.write_text(header + '\n', encoding='utf-8', newline='')
 
     def append(self, name, rows):
         with open(self.folder / f'{name}.csv', 'a', encoding='utf-8', newline='') as file:
