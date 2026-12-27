@@ -1,6 +1,6 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["test/unit/**/*", "vitest.config.ts"],
+  "include": ["test/unit/**/*", "vitest.config.ts", "src/shared/buildFlags.d.ts"],
   "compilerOptions": {
     "noEmit": true,
     "lib": ["ESNext", "DOM", "DOM.AsyncIterable"],

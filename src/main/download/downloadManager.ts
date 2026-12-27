@@ -81,6 +81,7 @@ import {
 } from './nzb/nzbFile'
 import { NzbTransfer } from './nzb/nzbTransfer'
 import { formatGigabytes, postProcess, removeUnpacked } from './nzb/postProcess'
+import { UsenetOffTransfer } from './nzb/usenetOff'
 import { loadUsenetServer, USENET_OFF, usenetEnabled } from './nzb/usenetServer'
 import {
   clearSpeeds,
@@ -157,7 +158,7 @@ interface TelegramDownloadRuntime extends RuntimeFields, TelegramTransferTarget 
 
 interface NzbDownloadRuntime extends RuntimeFields, NzbTransferTarget {
   kind: 'nzb'
-  transfer: NzbTransfer
+  transfer: NzbTransfer | UsenetOffTransfer
   /** While it repairs and unpacks: what stops the tool at work (see postProcess). */
   postProcessing?: AbortController
 }
@@ -637,8 +638,9 @@ export class DownloadManager {
     const queued = this.queuedInOrder().filter((runtime) => !runtime.scheduleStopping)
     for (const runtime of queued) {
       if (this.runningCount() >= this.downloadsAtOnce) return
-      // Each would only fail on the switch, making room for the next to fail too.
-      if (runtime.kind === 'nzb' && !this.usenetOn) continue
+      // Each would only fail on the switch, making room for the next to fail too. A build without
+      // Usenet has no switch to wait for, so there it does fail, and says why.
+      if (__WIFIFUSION_USENET__ && runtime.kind === 'nzb' && !this.usenetOn) continue
       this.begin(runtime)
     }
   }
@@ -839,7 +841,9 @@ export class DownloadManager {
     }
     const runtime: NzbDownloadRuntime = Object.assign(target, this.runtimeFields(), {
       kind: 'nzb' as const,
-      transfer: new NzbTransfer(target, host, segmentArticles(nzb), loadUsenetServer)
+      transfer: __WIFIFUSION_USENET__
+        ? new NzbTransfer(target, host, segmentArticles(nzb), loadUsenetServer)
+        : new UsenetOffTransfer(target, host)
     })
     return runtime
   }
@@ -1401,6 +1405,7 @@ export class DownloadManager {
     available: NetworkInterfaceInfo[],
     selected: NetworkInterfaceInfo[]
   ): Promise<NzbDownloadRuntime> {
+    if (!__WIFIFUSION_USENET__) throw new Error(USENET_OFF)
     const nzbFile = probedNzbFile(requestPayload.nzbHash)
     if (!nzbFile) throw new Error('Add the NZB again to start downloading.')
     const server = await loadUsenetServer()
@@ -2446,7 +2451,7 @@ export class DownloadManager {
   private async postProcess(runtime: NzbDownloadRuntime): Promise<void> {
     const { state } = runtime
     // Switched off: a resumed download whose repair or unpack was cut short waits, as it was.
-    if (!(await usenetEnabled())) {
+    if (!__WIFIFUSION_USENET__ || !(await usenetEnabled())) {
       this.failDownload(runtime, USENET_OFF)
       throw new Error(USENET_OFF)
     }

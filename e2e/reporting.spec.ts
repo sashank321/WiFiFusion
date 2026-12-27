@@ -353,6 +353,7 @@ for (const step of ['repair', 'unpack'] as const) {
     app,
     sink
   }) => {
+    test.skip(process.env.WIFIFUSION_USENET !== '1', 'Needs a build with WIFIFUSION_USENET=1')
     const files = [{ name: 'secret-file-canary.zip', data: Buffer.alloc(2048) }]
     if (step === 'repair') files.push({ name: 'release.par2', data: Buffer.alloc(32) })
     const server = await new NewsServer({

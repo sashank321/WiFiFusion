@@ -234,11 +234,13 @@ export function registerIpcHandlers(
     if (!window) return null
     const result = await dialog.showOpenDialog(window, {
       properties: ['openFile'],
-      filters: [
-        { name: 'Torrent or NZB', extensions: ['torrent', 'nzb'] },
-        { name: 'Torrent', extensions: ['torrent'] },
-        { name: 'NZB', extensions: ['nzb'] }
-      ]
+      filters: __WIFIFUSION_USENET__
+        ? [
+            { name: 'Torrent or NZB', extensions: ['torrent', 'nzb'] },
+            { name: 'Torrent', extensions: ['torrent'] },
+            { name: 'NZB', extensions: ['nzb'] }
+          ]
+        : [{ name: 'Torrent', extensions: ['torrent'] }]
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
@@ -321,22 +323,24 @@ export function registerIpcHandlers(
     manager.remove(id, options?.trashFile === true)
   )
 
-  handle('usenetServer', async () => {
-    const server = await loadUsenetServer()
-    return server && viewOf(server)
-  })
-  handle('saveUsenetServer', async (_event, input) => {
-    const server = await saveUsenetServer(input)
-    manager.usenetSwitched(server.enabled)
-    return server
-  })
-  handle('saveUsenetBackup', async (_event, input) => saveUsenetBackup(input))
-  // Over a network a download would use, with its proxy (see testUsenetServer).
-  handle('testUsenetServer', async (_event, input, backup) => {
-    const server = await serverFromInput(input, backup === true)
-    const preferences = (await loadSettings()).networkPreferences ?? {}
-    return testUsenetServer(server, await networks.refresh(), preferences)
-  })
+  if (__WIFIFUSION_USENET__) {
+    handle('usenetServer', async () => {
+      const server = await loadUsenetServer()
+      return server && viewOf(server)
+    })
+    handle('saveUsenetServer', async (_event, input) => {
+      const server = await saveUsenetServer(input)
+      manager.usenetSwitched(server.enabled)
+      return server
+    })
+    handle('saveUsenetBackup', async (_event, input) => saveUsenetBackup(input))
+    // Over a network a download would use, with its proxy (see testUsenetServer).
+    handle('testUsenetServer', async (_event, input, backup) => {
+      const server = await serverFromInput(input, backup === true)
+      const preferences = (await loadSettings()).networkPreferences ?? {}
+      return testUsenetServer(server, await networks.refresh(), preferences)
+    })
+  }
 
   handle('updateState', () => updateState())
   handle('downloadUpdate', () => downloadUpdate())
