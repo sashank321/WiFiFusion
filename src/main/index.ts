@@ -136,6 +136,10 @@ function createWindow(): void {
       : { titleBarOverlay: titleBarOverlay() }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
+      // Electron's defaults, written out so that an upgrade can't quietly change them.
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
       // A hidden e2e window would otherwise have its timers throttled.
       backgroundThrottling: !testKnobs.hideWindow
     }
