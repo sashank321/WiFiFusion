@@ -46,6 +46,8 @@ Acceptance: an analysis script or notebook reruns from the documented processed 
 
 ## Stage 4: Add channel advice
 
+**The advisor is built** (27 December 2026): `scripts/channel_advisor.py`. Its tests cover co-channel, adjacent-channel, duplicate-BSSID, unknown-band and empty inputs. Whether its advice improves speed is not tested; that needs iperf3 results before and after a channel change.
+
 - Filter to explicitly identified 2.4 GHz observations and the project's 20 MHz planning assumptions.
 - Rank candidate channels 1, 6, and 11 using the initial score in the experiment protocol.
 - Exclude the test AP BSSID; deduplicate each scan and average scores over valid scans.

@@ -39,6 +39,13 @@ This rule is a proposed heuristic to implement and evaluate, rather than a measu
 - Sum contributions per scan, then average over valid scans in the chosen window. A lower score means less estimated AP overlap under this rule.
 - Show all candidate scores and the number of valid scans. Report tied candidates together. No AP observations means insufficient evidence, not a justified channel winner.
 
+`scripts/channel_advisor.py` implements this rule and adds four choices of its own:
+
+- It uses only scans the logger marked `fresh scan requested`, because a saved list can hide neighbours.
+- It gives advice only after at least 10 such scans. That number is a starting point, not a proven sample size.
+- Its scores leave out the connected access point. A router's 2.4 GHz radio has a different BSSID from its 5 GHz one, so it warns when another radio shares the connected network's name. Use `--exclude-own-name`, or `--exclude BSSID` if the router uses a different name on 2.4 GHz.
+- It warns when recordings from different places are mixed.
+
 This deliberately simple score does not model actual channel utilization, AP traffic, channel width variations, non-Wi-Fi interference, or hidden transmitters. If observation bands or widths cannot support the assumptions, report the limitation. Evaluate any approved manual channel change through repeated before-and-after throughput tests with the same setup.
 
 ## Packet Tracer evidence

@@ -10,7 +10,7 @@ WiFiAnalyzer will combine timestamped Wi-Fi observations, local TCP throughput m
 
 The [single-radio Linux experiment](dual_wifi/README.md) has passed two simulated Wi-Fi association and transfer tests. The physical Intel AX211 still requires a native Linux test. This experiment runs separately from the Windows downloader.
 
-The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The Wi-Fi logger is ready. The iperf3 measurement automation, model, channel advisor, and Packet Tracer topology are later work.
+The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The Wi-Fi logger and channel advisor are ready. The iperf3 measurement automation, model, and Packet Tracer topology are later work.
 
 Review decks are in `presentations/`, with their preparation assets under `presentations/source/`. Test runs and lab caches are in `work/`.
 
@@ -22,7 +22,7 @@ Review decks are in `presentations/`, with their preparation assets under `prese
 | Wi-Fi logger | Python on Windows or WSL calls `netsh.exe`, saving observations every 60 seconds | Implemented: `scripts/wifi_logger.py` |
 | Throughput measurement | Repeat `iperf3` TCP tests against a wired LAN server at several distances | Planned |
 | Prediction | Linear regression from connected signal percentage to throughput; compare with a mean baseline | Planned |
-| Channel advisor | Rank 2.4 GHz, 20 MHz candidate channels 1, 6, and 11 using nearby AP overlap | Planned |
+| Channel advisor | Rank 2.4 GHz, 20 MHz candidate channels 1, 6, and 11 using nearby AP overlap | Implemented: `scripts/channel_advisor.py`. Effect on speed not tested |
 | WLAN demonstration | Three APs, wireless clients, association checks, and successful pings in Packet Tracer | Planned |
 
 Signal percentage, connected Rx/Tx link rates, and measured TCP throughput are different values. Only measured `iperf3` throughput will be the model target. Channel crowding is an estimate from visible APs; a speed improvement needs a separate before-and-after measurement.
@@ -68,6 +68,7 @@ coursework/
   scripts/
     check_setup.ps1        Windows prerequisite check
     wifi_logger.py         Records nearby access points and the current connection
+    channel_advisor.py     Compares 2.4 GHz channels 1, 6 and 11 from those recordings
   tests/                   Run with: python -m unittest discover -s tests
   downloader/              FDBT client, controlled server, and telemetry inspector
   data/
@@ -83,7 +84,7 @@ coursework/
   work/                    Lab caches, benchmark JSON and past runs; ignored by Git
 ```
 
-Throughput processing, model training, and recommendation code are planned additions. Empty directories are intentional; they do not represent completed features.
+Throughput processing and model training are planned additions. Empty directories are intentional; they do not represent completed features.
 
 ## Measurement and evaluation plan
 

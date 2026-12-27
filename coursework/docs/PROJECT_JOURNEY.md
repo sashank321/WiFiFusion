@@ -9,7 +9,7 @@ This file explains the whole project in order: what already existed, what was do
 - **The goal:** speed up downloads by using home Wi-Fi and a phone's mobile data together, from one laptop, without a cable.
 - **What works:** the downloader can use both. The phone joins the same home Wi-Fi and passes part of the download through its mobile data.
 - **What is not proven:** that this is faster in real use. Mobile data was too slow on the test evening to find out.
-- **What is missing:** of the graded CO4 parts, only the Wi-Fi logger is built. The iperf3 measurements, prediction model, channel advisor and Packet Tracer topology are still planned.
+- **What is missing:** of the graded CO4 parts, the Wi-Fi logger and channel advisor are built. The iperf3 measurements, prediction model and Packet Tracer topology are still planned.
 
 ## 1. What was there at the start
 
@@ -111,6 +111,12 @@ The [research report](../reports/Combining%20Wi%20Fi%20and%20phone%20data.md) fo
 - **Checks:** pull requests are now checked for style, types, unit tests and app tests, and all five that made these changes passed. Ten tests failed every night on Linux before. The last full run there had one failure out of 567.
 - **Still open:** one upload test on Linux and one scheduling test on Windows fail now and then. The cause is not known.
 
+### Step 9: Build the channel advisor
+
+**Why:** it is the only other graded part that needs nothing but the logger's recordings.
+
+`scripts/channel_advisor.py` compares 2.4 GHz channels 1, 6 and 11 by how much nearby networks overlap them. It gives no advice from fewer than 10 fresh scans. In a first check of 12 scans over about three minutes, channels 6 and 11 tied at 1.00 and channel 1 scored 2.67. A separate calculation from the raw output gave the same scores. That is one short recording in one place, and nothing yet shows that following the advice improves speed.
+
 ## 3. What we learned
 
 1. **One radio on two channels loses the gain.** Using one shared Wi-Fi network avoids that.
@@ -148,7 +154,7 @@ This does not depend on the phone, and should not wait for it. In order:
 1. ~~`wifi_logger.py`~~ (done)
 2. Paired iperf3 throughput measurements
 3. Linear regression compared with a mean baseline
-4. Channel advisor
+4. ~~Channel advisor~~ (built; a before-and-after speed test is still needed)
 5. Three-access-point Packet Tracer topology
 
 The full plan is in [ROADMAP.md](ROADMAP.md).
