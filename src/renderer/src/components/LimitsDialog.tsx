@@ -896,6 +896,7 @@ function LimitsEditor({
   const [usenetEnabled, setUsenetEnabled] = useState<boolean | undefined>(undefined)
   const shownUsenetEnabled = usenetEnabled ?? usenet?.enabled ?? true
   useEffect(() => {
+    if (!__WIFIFUSION_USENET__) return
     void window.wififusion
       .usenetServer()
       .then(setUsenet)
@@ -1001,15 +1002,16 @@ function LimitsEditor({
                 ]
               : [])
           ])}
-          {navItem(
-            USENET_PAGE,
-            'var(--text-secondary)',
-            'Usenet',
-            // Still loading: no line rather than a guess.
-            usenet === undefined
-              ? []
-              : [usenet === null ? 'No server' : shownUsenetEnabled ? 'On' : 'Off']
-          )}
+          {__WIFIFUSION_USENET__ &&
+            navItem(
+              USENET_PAGE,
+              'var(--text-secondary)',
+              'Usenet',
+              // Still loading: no line rather than a guess.
+              usenet === undefined
+                ? []
+                : [usenet === null ? 'No server' : shownUsenetEnabled ? 'On' : 'Off']
+            )}
           {navItem('privacy', 'var(--text-secondary)', 'Privacy', [])}
           {navItem('updates', 'var(--text-secondary)', 'Updates', [])}
           <div className={navLabelClass}>Networks</div>
@@ -1034,7 +1036,7 @@ function LimitsEditor({
             <PrivacyPage />
           ) : page === 'updates' ? (
             <UpdatesPage />
-          ) : page === USENET_PAGE ? (
+          ) : __WIFIFUSION_USENET__ && page === USENET_PAGE ? (
             <UsenetPage
               server={usenet}
               enabled={shownUsenetEnabled}

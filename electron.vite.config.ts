@@ -3,10 +3,12 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Telegram downloads are left out unless WIFIFUSION_TELEGRAM=1 is set when building. Off, the build
-// drops their code, and their packages are devDependencies, so a packaged app has neither.
-const telegramFlag = {
-  __WIFIFUSION_TELEGRAM__: JSON.stringify(process.env.WIFIFUSION_TELEGRAM === '1')
+// Telegram and Usenet downloads are left out unless WIFIFUSION_TELEGRAM=1 or WIFIFUSION_USENET=1 is
+// set when building. Off, the build drops their code. Telegram's packages are devDependencies, so a
+// packaged app doesn't have those either.
+const buildFlags = {
+  __WIFIFUSION_TELEGRAM__: JSON.stringify(process.env.WIFIFUSION_TELEGRAM === '1'),
+  __WIFIFUSION_USENET__: JSON.stringify(process.env.WIFIFUSION_USENET === '1')
 }
 
 // Telegram API credentials bundled into release builds (see src/main/telegram/service.ts):
@@ -28,7 +30,7 @@ export default defineConfig({
     },
     build: { sourcemap: 'hidden' },
     define: {
-      ...telegramFlag,
+      ...buildFlags,
       ...telegramDefine,
       __WIFIFUSION_SENTRY_DSN__: JSON.stringify(process.env.SENTRY_DSN || '')
     }
@@ -43,7 +45,7 @@ export default defineConfig({
   },
   renderer: {
     build: { sourcemap: 'hidden' },
-    define: telegramFlag,
+    define: buildFlags,
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),

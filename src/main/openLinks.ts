@@ -18,11 +18,13 @@ export interface Offer extends Omit<PendingLink, 'id'> {
 // already dropped its copy, and the window's own list is lost when the window closes or reloads.
 const links = new Map<string, Offer>()
 
+const LINK_FILE = __WIFIFUSION_USENET__ ? /\.(torrent|nzb)$/i : /\.torrent$/i
+
 /** A magnet link, or the path of a .torrent or .nzb file that exists; anything else isn't
  * taken. */
 export function acceptedLink(candidate: string): string | null {
   if (/^magnet:\?/i.test(candidate)) return candidate
-  if (!isAbsolute(candidate) || !/\.(torrent|nzb)$/i.test(candidate)) return null
+  if (!isAbsolute(candidate) || !LINK_FILE.test(candidate)) return null
   try {
     return statSync(candidate).isFile() ? candidate : null
   } catch {

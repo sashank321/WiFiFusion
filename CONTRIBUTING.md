@@ -97,15 +97,16 @@ WIFIFUSION_CHAOS_SEED=<seed> npx playwright test e2e/chaos.spec.ts  # replay a c
 
 Tests build the app first; set `WIFIFUSION_E2E_SKIP_BUILD=1` when `out/` is already fresh. Known bugs are written as `test.fail(...)` — when a fix lands, Playwright reports the test as unexpectedly passing, and the marker comes off. Retries are deliberately off: a download test that passes only on a retry has found a race.
 
-### Telegram
+### Telegram and Usenet
 
-Normal builds leave Telegram downloads out: no button, no sign-in, and neither their code nor their packages. The code is still here. To build, run or test with it, set `WIFIFUSION_TELEGRAM=1`:
+Normal builds leave Telegram and Usenet (NZB) downloads out. The code is still here. To build, run or test with them, set `WIFIFUSION_TELEGRAM=1` or `WIFIFUSION_USENET=1`:
 
 ```bash
 WIFIFUSION_TELEGRAM=1 npx playwright test e2e/telegram.spec.ts
+WIFIFUSION_USENET=1 npx playwright test e2e/nzb.spec.ts
 ```
 
-The nightly run does this too. Before shipping a build that has it, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
+The nightly run does this too, with both on. A build with Usenet also needs `.nzb` back in `electron-builder.yml` for "Open with". Before shipping a build that has Telegram, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
 
 ## Making changes
 

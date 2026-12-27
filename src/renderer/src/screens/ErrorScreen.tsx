@@ -103,7 +103,7 @@ export function ErrorScreen({ download }: { download: DownloadState }): React.JS
           </div>
 
           {/* What an NZB download most often fails on is the server's settings: they open here. */}
-          {download.kind === 'nzb' && !cancelled && (
+          {__WIFIFUSION_USENET__ && download.kind === 'nzb' && !cancelled && (
             <div className="flex items-center gap-2 font-sans text-[12px] text-[var(--text-secondary)]">
               Usenet server
               <UsenetServerButton host={download.server} />

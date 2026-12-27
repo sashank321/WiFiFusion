@@ -45,7 +45,7 @@ export function useNewDownloadShortcuts(): void {
       event.preventDefault()
       const file = event.dataTransfer?.files[0]
       const link = file
-        ? /\.(torrent|nzb)$/i.test(file.name)
+        ? (__WIFIFUSION_USENET__ ? /\.(torrent|nzb)$/i : /\.torrent$/i).test(file.name)
           ? window.wififusion.pathForFile(file)
           : null
         : acceptedLink(event.dataTransfer?.getData('text') ?? '')

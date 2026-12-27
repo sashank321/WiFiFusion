@@ -2,6 +2,8 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  // Everything on, so what normal builds leave out stays tested too.
+  define: { __WIFIFUSION_TELEGRAM__: 'true', __WIFIFUSION_USENET__: 'true' },
   resolve: {
     alias: {
       '@renderer': resolve('src/renderer/src'),

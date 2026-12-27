@@ -222,7 +222,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
 
   const ready = probe.status === 'ready' ? probe.result : null
   const torrent = ready?.kind === 'torrent' ? ready.torrent : null
-  const nzb = ready?.kind === 'nzb' ? ready.nzb : null
+  const nzb = __WIFIFUSION_USENET__ && ready?.kind === 'nzb' ? ready.nzb : null
 
   // Asked for once an NZB turns up: no other download needs it.
   const wantsServer = nzb !== null && server === undefined
@@ -512,7 +512,9 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
                 </Button>
               }
             />
-            <TooltipContent>Open a .torrent or .nzb file</TooltipContent>
+            <TooltipContent>
+              {__WIFIFUSION_USENET__ ? 'Open a .torrent or .nzb file' : 'Open a .torrent file'}
+            </TooltipContent>
           </Tooltip>
         </div>
 
@@ -863,12 +865,14 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
         </Button>
       </div>
       {/* Its form keeps its submit to itself: a portal's events still bubble up the React tree. */}
-      <UsenetServerDialog
-        open={serverOpen}
-        server={server ?? null}
-        onOpenChange={setServerOpen}
-        onSaved={setServer}
-      />
+      {__WIFIFUSION_USENET__ && (
+        <UsenetServerDialog
+          open={serverOpen}
+          server={server ?? null}
+          onOpenChange={setServerOpen}
+          onSaved={setServer}
+        />
+      )}
     </form>
   )
 }

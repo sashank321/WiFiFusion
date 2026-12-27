@@ -206,7 +206,7 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
     return describeTorrent(await readTorrentFile(rawUrl), rawUrl)
   }
   if (isAbsolute(rawUrl) && /\.nzb$/i.test(rawUrl)) {
-    if (!(await usenetEnabled())) throw new Error(USENET_OFF)
+    if (!__WIFIFUSION_USENET__ || !(await usenetEnabled())) throw new Error(USENET_OFF)
     return describeNzb(await readNzbFile(rawUrl), rawUrl, basename(rawUrl))
   }
 
@@ -249,7 +249,11 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
 
   const suggestedFileName = fileNameFromHeaders(response.headers, current)
   // Off, an NZB is a file like any other: for another newsreader to take.
-  if (isNzbLink(response.headers, current, suggestedFileName) && (await usenetEnabled())) {
+  if (
+    __WIFIFUSION_USENET__ &&
+    isNzbLink(response.headers, current, suggestedFileName) &&
+    (await usenetEnabled())
+  ) {
     const finalUrl = current.toString()
     const nzbFile = await downloadNzbFile(
       finalUrl,
@@ -260,7 +264,7 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
   }
   // An indexer's API answers in XML either way: an NZB it doesn't label as one, or an error (a
   // wrong API key, its daily limit reached) where the NZB would be. Its start tells which.
-  if (/xml/i.test(headerValue(response.headers, 'content-type') ?? '')) {
+  if (__WIFIFUSION_USENET__ && /xml/i.test(headerValue(response.headers, 'content-type') ?? '')) {
     const finalUrl = current.toString()
     const headers = requestHeaders(current, browser)
     const start = await sniffXml(finalUrl, PROBE_TIMEOUT_MS, headers)

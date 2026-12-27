@@ -501,7 +501,8 @@ function EmptyState(): React.JSX.Element {
         <>
           <h2 className="font-sans text-[16px] leading-[1.2] font-bold">No downloads yet</h2>
           <div className="max-w-[380px] text-[12.5px] leading-[1.6] text-[var(--text-secondary)]">
-            Paste a link ({PASTE_SHORTCUT}) or drop a .torrent or .nzb anywhere in this window.
+            Paste a link ({PASTE_SHORTCUT}) or drop a{' '}
+            {__WIFIFUSION_USENET__ ? '.torrent or .nzb' : '.torrent'} anywhere in this window.
           </div>
         </>
       )}

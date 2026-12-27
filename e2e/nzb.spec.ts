@@ -28,6 +28,9 @@ import { seededBytes } from './origin'
 // decoded and written into their files byte for byte, over every network in use, through the
 // faults a real server has. The checks fixture verifies each finished download's folder.
 
+// Normal builds leave Usenet out (see usenetOff.spec.ts); the nightly run builds with it.
+test.skip(process.env.WIFIFUSION_USENET !== '1', 'Needs a build with WIFIFUSION_USENET=1')
+
 const KB = 1024
 
 // Neither archives nor .par2 files: what these download is checked as it was posted, whatever

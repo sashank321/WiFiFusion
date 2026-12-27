@@ -24,7 +24,9 @@ export interface UsenetServerConfig extends NewsServerConfig {
 export const MAX_CONNECTIONS = 100
 export const DEFAULT_CONNECTIONS = 8
 
-export const USENET_OFF = 'Usenet downloads are off. Turn them on in Speed & data limits.'
+export const USENET_OFF = __WIFIFUSION_USENET__
+  ? 'Usenet downloads are off. Turn them on in Speed & data limits.'
+  : 'This version of WiFiFusion can’t download from Usenet.'
 
 function serverPath(): string {
   return join(app.getPath('userData'), 'usenet-server.json')
@@ -112,8 +114,10 @@ export function viewOf(server: UsenetServerConfig): UsenetServer {
   return { ...view(main), enabled, ...(backup && { backup: view(backup) }) }
 }
 
-/** Whether NZBs download from Usenet: on until switched off, which takes a server set up. */
+/** Whether NZBs download from Usenet: on until switched off, which takes a server set up. Never in
+ * a build that leaves Usenet out. */
 export async function usenetEnabled(): Promise<boolean> {
+  if (!__WIFIFUSION_USENET__) return false
   // Only the switch: no password to unseal for it.
   const saved = await readJson(serverPath()).catch(() => undefined)
   return !(isRecord(saved) && checkedServer(saved) && saved.enabled === false)
