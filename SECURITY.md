@@ -28,6 +28,16 @@ The advisory is published once the fix has been released, with credit to you unl
 
 Security fixes go to the `main` branch and the latest release, once there is one. Older versions don't get fixes.
 
+## The local browser bridge
+
+The app listens on `127.0.0.1` so that the browser extension can hand it a download. Other computers can't reach it.
+
+- **Web pages are kept out.** A request must name `127.0.0.1` or `localhost` as its host, which stops DNS rebinding. If it says where it comes from, that must be a browser extension. Requests that change something must be JSON, which a page can't send without a permission it never gets.
+- **Nothing starts by itself.** A handed-over link only opens the New download window. The user still has to start it.
+- **Accepted risk: there is no pairing.** Any extension in the user's browser, and any program already running on the computer, can offer a link this way and see the app's version. Such a program could already do more than that by itself.
+
+The checks are in `src/main/browserBridge.ts`.
+
 ## Scope
 
 In scope:
