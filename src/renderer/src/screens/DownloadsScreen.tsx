@@ -106,7 +106,7 @@ export function DownloadsScreen(): React.JSX.Element {
   const { busy } = useDownloadActionsState()
   const [searchQuery, setSearchQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const isMac = window.wifianalyzer.platform === 'darwin'
+  const isMac = window.wififusion.platform === 'darwin'
   const tokens = useMemo(() => searchTokens(searchQuery), [searchQuery])
   const isSearching = tokens.length > 0
   const [now, setNow] = useState(() => Date.now())
@@ -219,7 +219,7 @@ export function DownloadsScreen(): React.JSX.Element {
     <main className="fdbt-downloads h-full overflow-y-auto bg-background">
       <section className="fdbt-hero" aria-labelledby="fdbt-downloads-title">
         <div>
-          <p className="fdbt-hero-label">FDBT download console</p>
+          <p className="fdbt-hero-label">WiFiFusion</p>
           <h1 id="fdbt-downloads-title">
             Download <em>a file.</em>
           </h1>
@@ -463,7 +463,7 @@ export function DownloadsScreen(): React.JSX.Element {
   )
 }
 
-const PASTE_SHORTCUT = window.wifianalyzer.platform === 'darwin' ? '⌘V' : 'Ctrl+V'
+const PASTE_SHORTCUT = window.wififusion.platform === 'darwin' ? '⌘V' : 'Ctrl+V'
 
 /** Nothing listed yet: how to start one — or, with no network connected, how to get one. */
 function EmptyState(): React.JSX.Element {
@@ -489,7 +489,7 @@ function EmptyState(): React.JSX.Element {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => window.wifianalyzer.openNetworkSettings()}
+              onClick={() => window.wififusion.openNetworkSettings()}
             >
               Network settings
             </Button>

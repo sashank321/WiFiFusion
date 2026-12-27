@@ -15,37 +15,37 @@ test.describe('pause and resume @smoke', () => {
     ['exactly on a block boundary', 8 * BLOCK]
   ]
   for (const [label, offset] of points) {
-    test(`pause ${label}, then resume`, async ({ wifianalyzer, serve }) => {
+    test(`pause ${label}, then resume`, async ({ wififusion, serve }) => {
       const origin = await serve({ size: SIZE })
       const reached = origin.hold(offset)
-      const id = await wifianalyzer.start(origin.url(), origin.sha256, { connections: 2 })
+      const id = await wififusion.start(origin.url(), origin.sha256, { connections: 2 })
       await reached
 
-      await wifianalyzer.api.pauseDownload(id)
-      const paused = await wifianalyzer.waitForHttpStatus('paused')
+      await wififusion.api.pauseDownload(id)
+      const paused = await wififusion.waitForHttpStatus('paused')
       expect(paused.speedBytesPerSec).toBe(0)
       origin.release()
 
-      await wifianalyzer.api.resumeDownload(id)
-      await wifianalyzer.waitForHttpStatus('completed')
+      await wififusion.api.resumeDownload(id)
+      await wififusion.waitForHttpStatus('completed')
     })
   }
 
-  test('rapid pause/resume, 20 times', async ({ wifianalyzer, serve }) => {
+  test('rapid pause/resume, 20 times', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE })
     const reached = origin.hold(6 * BLOCK + 10)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256, { connections: 4 })
+    const id = await wififusion.start(origin.url(), origin.sha256, { connections: 4 })
     await reached
     for (let i = 0; i < 20; i++) {
-      await wifianalyzer.api.pauseDownload(id)
-      await wifianalyzer.api.resumeDownload(id)
+      await wififusion.api.pauseDownload(id)
+      await wififusion.api.resumeDownload(id)
     }
     origin.release()
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
   })
 
   test('resuming while a paused stream is still winding down waits for it, not runs beside it', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: SIZE, bytesPerSecond: 256 * 1024 })
@@ -71,48 +71,48 @@ test.describe('pause and resume @smoke', () => {
       return 'stallHeaders'
     })
 
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await expect.poll(() => stalled, { message: 'the sample request hung' }).toBe(true)
-    const pausing = wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForHttpStatus('paused')
-    await wifianalyzer.api.resumeDownload(id)
+    const pausing = wififusion.api.pauseDownload(id)
+    await wififusion.waitForHttpStatus('paused')
+    await wififusion.api.resumeDownload(id)
     await pausing
     // Two runs side by side would each try to finish the download, and the one left behind would
     // call it failed.
-    await wifianalyzer.waitForHttpStatus('completed', 30_000)
+    await wififusion.waitForHttpStatus('completed', 30_000)
   })
 })
 
 test.describe('pause during a retry backoff', () => {
-  test.use({ appEnv: { WIFIANALYZER_E2E_RETRY_BASE_MS: '5000' } })
+  test.use({ appEnv: { WIFIFUSION_E2E_RETRY_BASE_MS: '5000' } })
 
-  test('pausing does not wait out the backoff @smoke', async ({ wifianalyzer, serve }) => {
+  test('pausing does not wait out the backoff @smoke', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE })
     let failing = true
     origin.setRule(({ range }) =>
       failing && range && range.start === 4 * BLOCK ? { status: 500 } : 'ok'
     )
-    const id = await wifianalyzer.start(origin.url(), origin.sha256, { connections: 2 })
-    await wifianalyzer.waitUntil(
+    const id = await wififusion.start(origin.url(), origin.sha256, { connections: 2 })
+    await wififusion.waitUntil(
       (state) =>
         state.kind === 'http' && state.streams.some((stream) => stream.status === 'retrying')
     )
 
     const before = Date.now()
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForHttpStatus('paused', 2000)
+    await wififusion.api.pauseDownload(id)
+    await wififusion.waitForHttpStatus('paused', 2000)
     expect(Date.now() - before).toBeLessThan(2000)
 
     failing = false
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 })
 
 test.describe('resume safety checks @smoke', () => {
   /** Starts a download, pauses it partway, and lets `change` alter the server while paused. */
   async function pauseThenChange(
-    wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+    wififusion: import('./fixtures').WiFiFusionApp,
     origin: import('./origin').Origin,
     change: () => void
   ): Promise<{
@@ -121,38 +121,36 @@ test.describe('resume safety checks @smoke', () => {
     paused: import('../src/shared/types').HttpDownloadState
   }> {
     const reached = origin.hold(5 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForHttpStatus('paused')
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForHttpStatus('paused')
     change()
     origin.release()
     const resumedAt = origin.log.length
-    await wifianalyzer.api.resumeDownload(id)
+    await wififusion.api.resumeDownload(id)
     return { id, resumedAt, paused }
   }
 
   test('a new version published while paused (new ETag) → error, nothing kept', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: SIZE })
-    await pauseThenChange(wifianalyzer, origin, () =>
-      origin.setContent(seededBytes(SIZE, 9), '"v2"')
-    )
-    const state = await wifianalyzer.waitForHttpStatus('error')
+    await pauseThenChange(wififusion, origin, () => origin.setContent(seededBytes(SIZE, 9), '"v2"'))
+    const state = await wififusion.waitForHttpStatus('error')
     expect(state.error).toMatch(/changed/)
   })
 
   test('same bytes under a new ETag while paused (server migrated) → resumes, progress kept', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: SIZE })
-    const { resumedAt, paused } = await pauseThenChange(wifianalyzer, origin, () =>
+    const { resumedAt, paused } = await pauseThenChange(wififusion, origin, () =>
       origin.setContent(origin.content, '"migrated"')
     )
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
 
     // Kept, not restarted: after resuming, no block that was already complete was fetched again
     // — only the small samples that confirmed the bytes match.
@@ -168,68 +166,68 @@ test.describe('resume safety checks @smoke', () => {
     )
   })
 
-  test('no validators at all → resumes', async ({ wifianalyzer, serve }) => {
+  test('no validators at all → resumes', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE, etag: null, lastModified: null })
     const reached = origin.hold(5 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForHttpStatus('paused')
+    await wififusion.api.pauseDownload(id)
+    await wififusion.waitForHttpStatus('paused')
     origin.release()
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed')
   })
 
-  test('resume against a server without range support', async ({ wifianalyzer, serve }) => {
+  test('resume against a server without range support', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE, ranges: false })
     const reached = origin.hold(5 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.waitForHttpStatus('paused')
+    await wififusion.api.pauseDownload(id)
+    await wififusion.waitForHttpStatus('paused')
     origin.release()
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForHttpStatus('completed', 10_000)
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForHttpStatus('completed', 10_000)
   })
 })
 
 test.describe('cancel and remove @smoke', () => {
-  test('cancel while paused', async ({ wifianalyzer, serve }) => {
+  test('cancel while paused', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE })
     const reached = origin.hold(7 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForHttpStatus('paused')
-    const staging = `${paused.destinationPath}.wifianalyzer`
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForHttpStatus('paused')
+    const staging = `${paused.destinationPath}.wififusion`
     expect(existsSync(staging), 'pausing keeps the staging file').toBe(true)
     origin.release()
-    await wifianalyzer.api.cancelDownload(id)
-    await wifianalyzer.waitForHttpStatus('cancelled')
+    await wififusion.api.cancelDownload(id)
+    await wififusion.waitForHttpStatus('cancelled')
     await expect.poll(() => existsSync(staging), { message: 'cancelling removes it' }).toBe(false)
   })
 
-  test('remove after completion keeps the file', async ({ wifianalyzer, serve, dirs }) => {
+  test('remove after completion keeps the file', async ({ wififusion, serve, dirs }) => {
     const origin = await serve({ size: SIZE })
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
-    const state = await wifianalyzer.waitForHttpStatus('completed')
-    await wifianalyzer.api.removeDownload(id)
+    const id = await wififusion.start(origin.url(), origin.sha256)
+    const state = await wififusion.waitForHttpStatus('completed')
+    await wififusion.api.removeDownload(id)
 
-    expect(await wifianalyzer.currentHttp()).toBeNull()
+    expect(await wififusion.currentHttp()).toBeNull()
     expect(sha256(await readFile(state.destinationPath))).toBe(origin.sha256)
     await expect.poll(() => existsSync(join(dirs.userData, 'downloads', id))).toBe(false)
   })
 
-  test('remove while downloading deletes everything', async ({ wifianalyzer, serve, dirs }) => {
+  test('remove while downloading deletes everything', async ({ wififusion, serve, dirs }) => {
     const origin = await serve({ size: SIZE })
     const reached = origin.hold(7 * BLOCK)
-    const id = await wifianalyzer.start(origin.url(), origin.sha256)
+    const id = await wififusion.start(origin.url(), origin.sha256)
     await reached
-    const { destinationPath } = (await wifianalyzer.currentHttp())!
-    await wifianalyzer.api.removeDownload(id)
+    const { destinationPath } = (await wififusion.currentHttp())!
+    await wififusion.api.removeDownload(id)
     origin.release()
 
-    expect(await wifianalyzer.currentHttp()).toBeNull()
+    expect(await wififusion.currentHttp()).toBeNull()
     await expect.poll(() => existsSync(destinationPath)).toBe(false)
     await expect.poll(() => existsSync(join(dirs.userData, 'downloads', id))).toBe(false)
   })
@@ -237,7 +235,7 @@ test.describe('cancel and remove @smoke', () => {
 
 test.describe('window close with active downloads @smoke', () => {
   test('closing the window keeps active downloads running and suspends cleanly on quit', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     test.skip(
@@ -247,29 +245,29 @@ test.describe('window close with active downloads @smoke', () => {
 
     const origin = await serve({ size: SIZE, bytesPerSecond: 256 * 1024 })
     const reached = origin.hold(6 * BLOCK)
-    await wifianalyzer.start(origin.url(), origin.sha256, { connections: 2 })
+    await wififusion.start(origin.url(), origin.sha256, { connections: 2 })
     await reached
 
-    const windowState = await wifianalyzer.evaluateMain(({ BrowserWindow }) => {
+    const windowState = await wififusion.evaluateMain(({ BrowserWindow }) => {
       const win = BrowserWindow.getAllWindows()[0]
       win.close()
       return { isDestroyed: win.isDestroyed() }
     }, null)
 
     expect(windowState.isDestroyed, 'window is not destroyed').toBe(false)
-    expect(wifianalyzer.alive, 'app is still alive').toBe(true)
+    expect(wififusion.alive, 'app is still alive').toBe(true)
 
     const nextReached = origin.hold(10 * BLOCK)
     await nextReached
 
-    const windowCount = await wifianalyzer.evaluateMain(
+    const windowCount = await wififusion.evaluateMain(
       ({ BrowserWindow }) => BrowserWindow.getAllWindows().length,
       null
     )
     expect(windowCount, 'window remains open in background').toBe(1)
 
-    await wifianalyzer.relaunch()
-    const current = await wifianalyzer.currentHttp()
+    await wififusion.relaunch()
+    const current = await wififusion.currentHttp()
     expect(current?.status).toBe('paused')
     origin.release()
   })

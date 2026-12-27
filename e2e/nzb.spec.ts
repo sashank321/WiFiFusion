@@ -19,7 +19,7 @@ import {
   PROJECT_ROOT,
   test,
   treeSha,
-  type WiFiAnalyzerApp
+  type WiFiFusionApp
 } from './fixtures'
 import { NewsServer, type NewsFile, type NewsServerOptions } from './newsServer'
 import { seededBytes } from './origin'
@@ -41,7 +41,7 @@ const RELEASE = [
 let servers: NewsServer[] = []
 let folder: string
 test.beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'wifianalyzer-nzb-'))
+  folder = await mkdtemp(join(tmpdir(), 'wififusion-nzb-'))
 })
 test.afterEach(async () => {
   await Promise.all(servers.map((server) => server.stop()))
@@ -63,11 +63,11 @@ async function nzbOnDisk(server: NewsServer, name = 'Test.Release.nzb'): Promise
 }
 
 async function useServer(
-  wifianalyzer: WiFiAnalyzerApp,
+  wififusion: WiFiFusionApp,
   server: NewsServer,
   settings: Partial<UsenetServerInput> = {}
 ): Promise<void> {
-  await wifianalyzer.api.saveUsenetServer({
+  await wififusion.api.saveUsenetServer({
     host: '127.0.0.1',
     port: server.port,
     tls: false,
@@ -145,14 +145,12 @@ async function httpProxy(): Promise<{
 }
 
 test.describe('NZB downloads', () => {
-  test('an NZB’s files, decoded byte for byte into their folder @smoke', async ({
-    wifianalyzer
-  }) => {
+  test('an NZB’s files, decoded byte for byte into their folder @smoke', async ({ wififusion }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const id = await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.id).toBe(id)
     expect(done.fileName).toBe('Test.Release')
     expect(done.server).toBe('127.0.0.1')
@@ -168,10 +166,10 @@ test.describe('NZB downloads', () => {
   })
 
   test('an indexer’s NZB link is downloaded and named from its headers @smoke', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
     const indexer: Server = createServer((_request, response) => {
       response.writeHead(200, {
         'Content-Type': 'application/x-nzb',
@@ -183,12 +181,12 @@ test.describe('NZB downloads', () => {
     try {
       const { port } = indexer.address() as AddressInfo
       const link = `http://127.0.0.1:${port}/api?t=get&id=1&apikey=secret`
-      const probe = await wifianalyzer.api.probeUrl(link)
+      const probe = await wififusion.api.probeUrl(link)
       expect(probe.kind).toBe('nzb')
       expect(probe.suggestedFileName).toBe('Indexer.Release')
 
-      await wifianalyzer.start(link, server.expectedSha())
-      const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      await wififusion.start(link, server.expectedSha())
+      const done = await wififusion.waitForNzbStatus('completed', 30_000)
       expect(done.fileName).toBe('Indexer.Release')
     } finally {
       indexer.close()
@@ -196,10 +194,10 @@ test.describe('NZB downloads', () => {
   })
 
   test('an indexer’s answer in plain XML: an NZB is taken, its error is shown', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
     const indexer: Server = createServer((request, response) => {
       response.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' })
       response.end(
@@ -212,9 +210,9 @@ test.describe('NZB downloads', () => {
     try {
       const { port } = indexer.address() as AddressInfo
       await expect(
-        wifianalyzer.api.probeUrl(`http://127.0.0.1:${port}/api?t=get&id=limit&apikey=secret`)
+        wififusion.api.probeUrl(`http://127.0.0.1:${port}/api?t=get&id=limit&apikey=secret`)
       ).rejects.toThrow(/The indexer refused this link: Request limit reached \(error 500\)/)
-      const probe = await wifianalyzer.api.probeUrl(
+      const probe = await wififusion.api.probeUrl(
         `http://127.0.0.1:${port}/api?t=get&id=1&apikey=secret`
       )
       expect(probe.kind).toBe('nzb')
@@ -223,16 +221,14 @@ test.describe('NZB downloads', () => {
     }
   })
 
-  test('articles the server doesn’t have are left as gaps, and counted', async ({
-    wifianalyzer
-  }) => {
+  test('articles the server doesn’t have are left as gaps, and counted', async ({ wififusion }) => {
     const server = await newsServer({
       missing: (article) => article.file === 0 && (article.number === 3 || article.number === 7)
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles[0].missing).toBe(2)
     expect(done.missingBytes).toBeGreaterThan(0)
     expect(done.blocks.filter((block) => block.status === 'missing')).toHaveLength(2)
@@ -242,19 +238,19 @@ test.describe('NZB downloads', () => {
   })
 
   test('a server with none of the articles fails the download, leaving nothing', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer({ missing: () => true })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const failed = await wifianalyzer.waitForNzbStatus('error', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const failed = await wififusion.waitForNzbStatus('error', 30_000)
     expect(failed.error).toMatch(/none of this NZB’s articles/)
     expect(failed.resumable).toBe(false)
   })
 
   test('a damaged article is fetched again; one damaged every time counts as missing', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer({
       fault: (article, request) =>
@@ -264,12 +260,12 @@ test.describe('NZB downloads', () => {
             ? 'corrupt'
             : 'ok'
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
     // The article damaged every time is a gap in its file.
     const expected = server.expectedSha((article) => article.file === 0 && article.number === 5)
-    await wifianalyzer.start(await nzbOnDisk(server), expected)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), expected)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles[1].missing).toBe(0)
     expect(done.nzbFiles[0].missing).toBe(1)
     const fetches = (file: number, number: number): number =>
@@ -281,24 +277,24 @@ test.describe('NZB downloads', () => {
     expect(fetches(0, 5)).toBe(2)
   })
 
-  test('connections dropped or stalled mid-article are opened again', async ({ wifianalyzer }) => {
+  test('connections dropped or stalled mid-article are opened again', async ({ wififusion }) => {
     const server = await newsServer({
       fault: (article, request) =>
         request > 1 ? 'ok' : article.number === 2 ? 'cut' : article.number === 4 ? 'stall' : 'ok'
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.missingBytes).toBe(0)
     expect(done.networks[0].retries).toBeGreaterThan(0)
   })
 
-  test('signs in, and says so when the password is wrong', async ({ wifianalyzer }) => {
+  test('signs in, and says so when the password is wrong', async ({ wififusion }) => {
     const server = await newsServer({ username: 'reader', password: 'right' })
-    await useServer(wifianalyzer, server, { username: 'reader', password: 'wrong' })
+    await useServer(wififusion, server, { username: 'reader', password: 'wrong' })
     await expect(
-      wifianalyzer.api.testUsenetServer({
+      wififusion.api.testUsenetServer({
         host: '127.0.0.1',
         port: server.port,
         tls: false,
@@ -307,29 +303,29 @@ test.describe('NZB downloads', () => {
       })
     ).rejects.toThrow(/username or password/)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const failed = await wifianalyzer.waitForNzbStatus('error', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const failed = await wififusion.waitForNzbStatus('error', 30_000)
     expect(failed.error).toMatch(/username or password/)
     expect(failed.resumable).toBe(true)
 
     // Fixed in the settings, the same download resumes and finishes.
-    await useServer(wifianalyzer, server, { username: 'reader', password: 'right' })
-    await wifianalyzer.api.resumeDownload(failed.id)
-    await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await useServer(wififusion, server, { username: 'reader', password: 'right' })
+    await wififusion.api.resumeDownload(failed.id)
+    await wififusion.waitForNzbStatus('completed', 30_000)
   })
 
   test('a wrong password is put right from the failed download, then it starts again', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const server = await newsServer({ username: 'reader', password: 'right' })
-    await useServer(wifianalyzer, server, { username: 'reader', password: 'wrong' })
+    await useServer(wififusion, server, { username: 'reader', password: 'wrong' })
     const nzb = await nzbOnDisk(server)
-    await wifianalyzer.start(nzb, server.expectedSha())
-    const failed = await wifianalyzer.waitForNzbStatus('error', 30_000)
-    wifianalyzer.tracked.delete(failed.id)
+    await wififusion.start(nzb, server.expectedSha())
+    const failed = await wififusion.waitForNzbStatus('error', 30_000)
+    wififusion.tracked.delete(failed.id)
 
-    const { page } = wifianalyzer
+    const { page } = wififusion
     await page.getByText('Test.Release', { exact: true }).first().click()
     await page.getByRole('button', { name: /^Usenet server 127\.0\.0\.1/ }).click()
     const dialog = page.getByRole('dialog', { name: 'Usenet server' })
@@ -342,7 +338,7 @@ test.describe('NZB downloads', () => {
     await page.getByRole('button', { name: 'Download again' }).click()
     await expect(page.getByRole('textbox', { name: 'Link' })).toHaveValue(nzb)
     // Saved where the test looks, as the folder picker would choose it.
-    await wifianalyzer.evaluateMain(({ dialog }, dest) => {
+    await wififusion.evaluateMain(({ dialog }, dest) => {
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [dest] })) as never
     }, dirs.dest)
     await page
@@ -351,24 +347,24 @@ test.describe('NZB downloads', () => {
       .getByRole('button', { name: 'Change' })
       .click()
     // The failed one is gone by now: the new one is what the folder gains.
-    await wifianalyzer.expectNextDownload(server.expectedSha())
+    await wififusion.expectNextDownload(server.expectedSha())
     await expect(page.getByText('127.0.0.1', { exact: false }).first()).toBeVisible()
     await page.getByRole('button', { name: 'Download', exact: true }).click()
-    await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.waitForNzbStatus('completed', 30_000)
   })
 
   test('a server that turns every connection away is unreachable, not a strike', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
     const { port } = server
     await server.stop()
     servers = []
-    await useServer(wifianalyzer, server, { port })
+    await useServer(wififusion, server, { port })
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
     // Shown as it is for an HTTP server out of reach: one connection keeps trying, backing off.
-    await wifianalyzer.waitUntil(
+    await wififusion.waitUntil(
       (state) =>
         state.kind === 'nzb' &&
         state.networks.find((network) => network.id === 'a')?.status === 'unreachable',
@@ -376,62 +372,62 @@ test.describe('NZB downloads', () => {
     )
   })
 
-  test('never more connections than the account allows', async ({ wifianalyzer }) => {
+  test('never more connections than the account allows', async ({ wififusion }) => {
     const server = await newsServer({ maxConnections: 2, delayMs: 5 })
     // Set to more than the account has: the server turns the rest away.
-    await useServer(wifianalyzer, server, { connections: 6 })
+    await useServer(wififusion, server, { connections: 6 })
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(server.refused).toBeGreaterThan(0)
     expect(done.missingBytes).toBe(0)
   })
 
-  test('without a news server set up, it says so before starting', async ({ wifianalyzer }) => {
+  test('without a news server set up, it says so before starting', async ({ wififusion }) => {
     const server = await newsServer()
-    const probe = await wifianalyzer.api.probeUrl(await nzbOnDisk(server))
+    const probe = await wififusion.api.probeUrl(await nzbOnDisk(server))
     expect(probe.kind).toBe('nzb')
-    expect(await wifianalyzer.api.usenetServer()).toBeNull()
-    await expect(wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())).rejects.toThrow(
+    expect(await wififusion.api.usenetServer()).toBeNull()
+    await expect(wififusion.start(await nzbOnDisk(server), server.expectedSha())).rejects.toThrow(
       /Set up a news server/
     )
   })
 
   test('pause, quit, relaunch and resume: articles already in aren’t fetched again', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer({ delayMs: 40 })
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    await wifianalyzer.waitUntil((state) => state.kind === 'nzb' && countDone(state) >= 4)
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForNzbStatus('paused')
+    const id = await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    await wififusion.waitUntil((state) => state.kind === 'nzb' && countDone(state) >= 4)
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForNzbStatus('paused')
     const doneBefore = paused.blocks.filter((block) => block.status === 'completed').length
 
-    await wifianalyzer.relaunch()
+    await wififusion.relaunch()
     // No keychain on a test runner: an account without a password is what survives a relaunch.
-    expect((await wifianalyzer.api.usenetServer())?.host).toBe('127.0.0.1')
+    expect((await wififusion.api.usenetServer())?.host).toBe('127.0.0.1')
     const servedBefore = server.served.length
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForNzbStatus('completed', 30_000)
     expect(server.served.length - servedBefore).toBeLessThanOrEqual(
       server.articleCount - doneBefore + 2
     )
   })
 
-  test('goes through the proxy set on the network', async ({ wifianalyzer }) => {
+  test('goes through the proxy set on the network', async ({ wififusion }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
     const { targets, port, close } = await socksProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { proxy: { enabled: true, type: 'socks5', host: '127.0.0.1', port } }
         }
       })
-      await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-      await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+      await wififusion.waitForNzbStatus('completed', 30_000)
       expect(targets.length).toBeGreaterThan(0)
       expect(new Set(targets)).toEqual(new Set([`127.0.0.1:${server.port}`]))
     } finally {
@@ -440,25 +436,25 @@ test.describe('NZB downloads', () => {
   })
 
   test('the server test goes through the proxy set on the network, as downloads do', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
     const { targets, port, close } = await socksProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { proxy: { enabled: true, type: 'socks5', host: '127.0.0.1', port } }
         }
       })
       const input = { host: '127.0.0.1', port: server.port, tls: false, username: '' }
-      await wifianalyzer.api.testUsenetServer({ ...input, connections: 2 })
+      await wififusion.api.testUsenetServer({ ...input, connections: 2 })
       expect(targets).toEqual([`127.0.0.1:${server.port}`])
 
       // The Test button in the server's settings, the same way.
-      const dialog = await openUsenetPage(wifianalyzer)
+      const dialog = await openUsenetPage(wififusion)
       await dialog.getByRole('button', { name: 'Change server' }).click()
-      const form = wifianalyzer.page.getByRole('dialog', { name: 'Usenet server' })
+      const form = wififusion.page.getByRole('dialog', { name: 'Usenet server' })
       await form.getByRole('button', { name: 'Test' }).click()
       await expect(form.getByText('Connected and signed in.')).toBeVisible()
       expect(targets).toEqual([`127.0.0.1:${server.port}`, `127.0.0.1:${server.port}`])
@@ -467,17 +463,17 @@ test.describe('NZB downloads', () => {
     }
   })
 
-  test('the server test goes through an HTTP proxy too', async ({ wifianalyzer }) => {
+  test('the server test goes through an HTTP proxy too', async ({ wififusion }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
     const { targets, port, close } = await httpProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { proxy: { enabled: true, type: 'http', host: '127.0.0.1', port } }
         }
       })
-      await wifianalyzer.api.testUsenetServer({
+      await wififusion.api.testUsenetServer({
         host: '127.0.0.1',
         port: server.port,
         tls: false,
@@ -491,19 +487,19 @@ test.describe('NZB downloads', () => {
   })
 
   test('a proxy that turns the server away fails the server test, with what it said', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
     const { targets, port, close } = await socksProxy({ refuse: true })
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { proxy: { enabled: true, type: 'socks5', host: '127.0.0.1', port } }
         }
       })
       await expect(
-        wifianalyzer.api.testUsenetServer({
+        wififusion.api.testUsenetServer({
           host: '127.0.0.1',
           port: server.port,
           tls: false,
@@ -520,18 +516,18 @@ test.describe('NZB downloads', () => {
   })
 
   test('the server test skips a network left out of new downloads, and its proxy', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!LAN_ADDRESS, 'needs a second local address')
     const server = await newsServer()
     const { targets, port, close } = await socksProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { off: true, proxy: { enabled: true, type: 'socks5', host: '127.0.0.1', port } }
         }
       })
-      await wifianalyzer.api.testUsenetServer({
+      await wififusion.api.testUsenetServer({
         host: '127.0.0.1',
         port: server.port,
         tls: false,
@@ -544,13 +540,13 @@ test.describe('NZB downloads', () => {
     }
   })
 
-  test('the server test says when nothing is listening on the port', async ({ wifianalyzer }) => {
+  test('the server test says when nothing is listening on the port', async ({ wififusion }) => {
     const closed = createTcpServer()
     await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
     const { port } = closed.address() as AddressInfo
     await new Promise<void>((resolve) => closed.close(() => resolve()))
     await expect(
-      wifianalyzer.api.testUsenetServer({
+      wififusion.api.testUsenetServer({
         host: '127.0.0.1',
         port,
         tls: false,
@@ -560,27 +556,27 @@ test.describe('NZB downloads', () => {
     ).rejects.toThrow(`127.0.0.1 isn’t accepting connections on port ${port}.`)
   })
 
-  test('the server test says when the address can’t be found', async ({ wifianalyzer }) => {
+  test('the server test says when the address can’t be found', async ({ wififusion }) => {
     await expect(
-      wifianalyzer.api.testUsenetServer({
-        host: 'news.wifianalyzer-test.invalid',
+      wififusion.api.testUsenetServer({
+        host: 'news.wififusion-test.invalid',
         port: 119,
         tls: false,
         username: '',
         connections: 2
       })
-    ).rejects.toThrow('Couldn’t find news.wifianalyzer-test.invalid. Check the address.')
+    ).rejects.toThrow('Couldn’t find news.wififusion-test.invalid. Check the address.')
   })
 
-  test('shares the connections across both networks', async ({ wifianalyzer }) => {
+  test('shares the connections across both networks', async ({ wififusion }) => {
     test.skip(!LAN_ADDRESS, 'needs a second local address')
     const server = await newsServer({ delayMs: 5 })
-    await useServer(wifianalyzer, server, { connections: 4 })
+    await useServer(wififusion, server, { connections: 4 })
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha(), {
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha(), {
       networks: ['a', 'b']
     })
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     const from = new Set(server.served.map((article) => article.from))
     expect(from).toEqual(new Set(['127.0.0.1', LAN_ADDRESS]))
     for (const network of done.networks.filter((network) => network.enabled)) {
@@ -590,11 +586,11 @@ test.describe('NZB downloads', () => {
 })
 
 async function useBackup(
-  wifianalyzer: WiFiAnalyzerApp,
+  wififusion: WiFiFusionApp,
   server: NewsServer,
   settings: Partial<UsenetServerInput> = {}
 ): Promise<void> {
-  await wifianalyzer.api.saveUsenetBackup({
+  await wififusion.api.saveUsenetBackup({
     host: '127.0.0.1',
     port: server.port,
     tls: false,
@@ -614,19 +610,19 @@ test.describe('Backup news server', () => {
     article.file === 0 && (article.number === 3 || article.number === 7)
 
   test('articles the news server doesn’t have come from the backup server', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer()
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup)
 
     // Nothing missing in the end: the backup server filled the gaps.
-    await wifianalyzer.start(
+    await wififusion.start(
       await nzbOnDisk(main),
       main.expectedSha(() => false)
     )
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.missingBytes).toBe(0)
     expect(done.fromBackup).toBe(2)
     expect(done.backupError).toBeUndefined()
@@ -634,58 +630,54 @@ test.describe('Backup news server', () => {
     expect(backup.served.every((article) => article.fault === 'ok')).toBe(true)
     expect(askedFor(backup).size).toBe(2)
     // The complete screen says so too, not only the downloading one.
-    await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
-    await expect(
-      wifianalyzer.page.getByText('2 articles came from the backup server.')
-    ).toBeVisible()
+    await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
+    await expect(wififusion.page.getByText('2 articles came from the backup server.')).toBeVisible()
   })
 
-  test('an article neither server has counts as missing', async ({ wifianalyzer }) => {
+  test('an article neither server has counts as missing', async ({ wififusion }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer({
       missing: (article) => article.file === 0 && article.number === 7
     })
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup)
 
     const expected = main.expectedSha((article) => article.file === 0 && article.number === 7)
-    await wifianalyzer.start(await nzbOnDisk(main), expected)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(main), expected)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles[0].missing).toBe(1)
     expect(done.fromBackup).toBe(1)
     expect(done.blocks.filter((block) => block.status === 'missing')).toHaveLength(1)
   })
 
-  test('the backup server isn’t connected to while nothing is missing', async ({
-    wifianalyzer
-  }) => {
+  test('the backup server isn’t connected to while nothing is missing', async ({ wififusion }) => {
     const main = await newsServer()
     const backup = await newsServer()
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup)
 
-    await wifianalyzer.start(await nzbOnDisk(main), main.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(main), main.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.fromBackup).toBeUndefined()
     expect(backup.connections).toBe(0)
   })
 
   test('a backup server out of reach is waited for, and the download finishes once it answers', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer()
     const { port } = backup
     await backup.stop()
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup, { port })
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup, { port })
 
-    await wifianalyzer.start(
+    await wififusion.start(
       await nzbOnDisk(main),
       main.expectedSha(() => false)
     )
     // Not given up on: it keeps trying, and the download waits for it.
-    const waiting = await wifianalyzer.waitUntil(
+    const waiting = await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && /can’t be reached/.test(state.backupError ?? ''),
       15_000
     )
@@ -693,35 +685,35 @@ test.describe('Backup news server', () => {
     expect(waiting.kind === 'nzb' && waiting.missingBytes).toBe(0)
 
     await backup.start(port)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.missingBytes).toBe(0)
     expect(done.fromBackup).toBe(2)
     expect(done.backupError).toBeUndefined()
   })
 
   test('a backup server that turns the sign-in down leaves the articles missing', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer({ username: 'reader', password: 'right' })
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup, { username: 'reader', password: 'right' })
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup, { username: 'reader', password: 'right' })
     // Tested with the backup's saved password, not the news server's.
     const input = { host: '127.0.0.1', port: backup.port, tls: false, username: 'reader' }
-    await wifianalyzer.api.testUsenetServer({ ...input, connections: 2 }, true)
-    await expect(wifianalyzer.api.testUsenetServer({ ...input, connections: 2 })).rejects.toThrow(
+    await wififusion.api.testUsenetServer({ ...input, connections: 2 }, true)
+    await expect(wififusion.api.testUsenetServer({ ...input, connections: 2 })).rejects.toThrow(
       /username or password/
     )
 
-    await useBackup(wifianalyzer, backup, { username: 'reader', password: 'wrong' })
-    await wifianalyzer.start(await nzbOnDisk(main), main.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await useBackup(wififusion, backup, { username: 'reader', password: 'wrong' })
+    await wififusion.start(await nzbOnDisk(main), main.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles[0].missing).toBe(2)
     expect(done.backupError).toMatch(/didn’t accept the username or password/)
   })
 
   test('fixed after it turned the sign-in down, the backup server sends what was missing on a resume', async ({
-    wifianalyzer
+    wififusion
   }) => {
     // The first articles, so they're missing well before the download is done.
     const main = await newsServer({
@@ -729,21 +721,21 @@ test.describe('Backup news server', () => {
       delayMs: 200
     })
     const backup = await newsServer({ username: 'reader', password: 'right' })
-    await useServer(wifianalyzer, main, { connections: 2 })
-    await useBackup(wifianalyzer, backup, { username: 'reader', password: 'wrong' })
+    await useServer(wififusion, main, { connections: 2 })
+    await useBackup(wififusion, backup, { username: 'reader', password: 'wrong' })
 
-    const id = await wifianalyzer.start(
+    const id = await wififusion.start(
       await nzbOnDisk(main),
       main.expectedSha(() => false)
     )
-    await wifianalyzer.waitUntil((state) => state.kind === 'nzb' && state.nzbFiles[0].missing === 2)
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForNzbStatus('paused')
+    await wififusion.waitUntil((state) => state.kind === 'nzb' && state.nzbFiles[0].missing === 2)
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForNzbStatus('paused')
     expect(paused.backupError).toMatch(/didn’t accept the username or password/)
 
-    await useBackup(wifianalyzer, backup, { username: 'reader', password: 'right' })
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await useBackup(wififusion, backup, { username: 'reader', password: 'right' })
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.missingBytes).toBe(0)
     expect(done.nzbFiles[0].missing).toBe(0)
     expect(done.fromBackup).toBe(2)
@@ -751,24 +743,24 @@ test.describe('Backup news server', () => {
   })
 
   test('through the proxy set on the network, the backup server is connected to as well', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer({ missing: lacking })
     const backup = await newsServer()
-    await useServer(wifianalyzer, main, { connections: 2 })
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main, { connections: 2 })
+    await useBackup(wififusion, backup)
     const { targets, port, close } = await socksProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: {
           a: { proxy: { enabled: true, type: 'socks5', host: '127.0.0.1', port } }
         }
       })
-      await wifianalyzer.start(
+      await wififusion.start(
         await nzbOnDisk(main),
         main.expectedSha(() => false)
       )
-      const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      const done = await wififusion.waitForNzbStatus('completed', 30_000)
       expect(done.missingBytes).toBe(0)
       expect(done.fromBackup).toBe(2)
       // Every connection the backup server took came through the proxy, none past it.
@@ -784,20 +776,20 @@ test.describe('Backup news server', () => {
   })
 
   test('an article damaged every time on the news server comes from the backup, counted once', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const damaged = (article: { file: number; number: number }): boolean =>
       article.file === 0 && (article.number === 2 || article.number === 5)
     const main = await newsServer({ fault: (article) => (damaged(article) ? 'corrupt' : 'ok') })
     const backup = await newsServer()
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup)
 
-    await wifianalyzer.start(
+    await wififusion.start(
       await nzbOnDisk(main),
       main.expectedSha(() => false)
     )
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.missingBytes).toBe(0)
     expect(done.nzbFiles.every((file) => file.missing === 0)).toBe(true)
     expect(done.fromBackup).toBe(2)
@@ -810,20 +802,20 @@ test.describe('Backup news server', () => {
 
   test.describe('a network with no route to the backup server', () => {
     // a reaches both servers over IPv4; c, IPv6 only, reaches only the news server ("localhost").
-    test.use({ appEnv: { WIFIANALYZER_E2E_INTERFACES: 'a=127.0.0.1,c=::1' } })
+    test.use({ appEnv: { WIFIFUSION_E2E_INTERFACES: 'a=127.0.0.1,c=::1' } })
 
-    test('leaves the backup server to the networks that have one', async ({ wifianalyzer }) => {
+    test('leaves the backup server to the networks that have one', async ({ wififusion }) => {
       const main = await newsServer({ missing: lacking, dualStack: true })
       const backup = await newsServer()
-      await useServer(wifianalyzer, main, { host: 'localhost' })
-      await useBackup(wifianalyzer, backup)
+      await useServer(wififusion, main, { host: 'localhost' })
+      await useBackup(wififusion, backup)
 
-      await wifianalyzer.start(
+      await wififusion.start(
         await nzbOnDisk(main),
         main.expectedSha(() => false),
         { networks: ['a', 'c'] }
       )
-      const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      const done = await wififusion.waitForNzbStatus('completed', 30_000)
       expect(done.missingBytes).toBe(0)
       expect(done.fromBackup).toBe(2)
       expect(done.backupError).toBeUndefined()
@@ -834,10 +826,10 @@ test.describe('Backup news server', () => {
   })
 
   test.describe('a news server answering only 430 for a while', () => {
-    test.use({ appEnv: { WIFIANALYZER_E2E_SILENT_MS: '1500' } })
+    test.use({ appEnv: { WIFIFUSION_E2E_SILENT_MS: '1500' } })
 
     test('is still reachable when a connection drops, so the backup keeps its share', async ({
-      wifianalyzer
+      wififusion
     }) => {
       // One connection: the 430s come one after another for 3 s, longer than SILENT_MS, then the
       // connection drops three times on the next article before it comes.
@@ -849,18 +841,18 @@ test.describe('Backup news server', () => {
         delayMs: 100
       })
       const backup = await newsServer({ articleBytes: 4 * KB })
-      await useServer(wifianalyzer, main, { connections: 1 })
-      await useBackup(wifianalyzer, backup)
+      await useServer(wififusion, main, { connections: 1 })
+      await useBackup(wififusion, backup)
 
-      await wifianalyzer.start(
+      await wififusion.start(
         await nzbOnDisk(main),
         main.expectedSha(() => false),
         { networks: ['a'] }
       )
-      const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      const done = await wififusion.waitForNzbStatus('completed', 30_000)
       expect(done.fromBackup).toBe(30)
       // Out of reach would have cut the backup to one connection (see shareConnections).
-      const unreachable = wifianalyzer.sessions
+      const unreachable = wififusion.sessions
         .flat()
         .some((state) => state.networks.some((network) => network.status === 'unreachable'))
       expect(unreachable).toBe(false)
@@ -868,30 +860,30 @@ test.describe('Backup news server', () => {
   })
 
   test('a backup server connection waits for the next missing article, not a new sign-in', async ({
-    wifianalyzer
+    wififusion
   }) => {
     // Gaps scattered through the NZB, a few articles apart.
     const main = await newsServer({ missing: (article) => article.number % 4 === 0, delayMs: 100 })
     const backup = await newsServer()
-    await useServer(wifianalyzer, main, { connections: 2 })
-    await useBackup(wifianalyzer, backup, { connections: 2 })
+    await useServer(wififusion, main, { connections: 2 })
+    await useBackup(wififusion, backup, { connections: 2 })
 
-    await wifianalyzer.start(
+    await wififusion.start(
       await nzbOnDisk(main),
       main.expectedSha(() => false),
       { networks: ['a'] }
     )
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.fromBackup).toBe(main.missingCount)
     expect(backup.connections).toBeLessThanOrEqual(2)
   })
 })
 
 /** Speed & data limits, on its Usenet page. */
-async function openUsenetPage(wifianalyzer: WiFiAnalyzerApp): Promise<Locator> {
-  await wifianalyzer.page.getByRole('button', { name: /^\d+ networks?/ }).click()
-  await wifianalyzer.page.getByRole('button', { name: 'Speed & data limits', exact: true }).click()
-  const dialog = wifianalyzer.page.getByRole('dialog', { name: 'Settings' })
+async function openUsenetPage(wififusion: WiFiFusionApp): Promise<Locator> {
+  await wififusion.page.getByRole('button', { name: /^\d+ networks?/ }).click()
+  await wififusion.page.getByRole('button', { name: 'Speed & data limits', exact: true }).click()
+  const dialog = wififusion.page.getByRole('dialog', { name: 'Settings' })
   await dialog.getByRole('button', { name: /^Usenet/ }).click()
   return dialog
 }
@@ -912,10 +904,10 @@ async function indexerFor(server: NewsServer): Promise<{ link: string; close: ()
 
 test.describe('Usenet settings', () => {
   test('the switch in Speed & data limits is saved with the server and kept on restart', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer()
-    const file = join(wifianalyzer.dirs.userData, 'usenet-server.json')
+    const file = join(wififusion.dirs.userData, 'usenet-server.json')
     // Saved before there was a switch: on. Its password sealed by a keychain this session can't
     // open (another login's, say).
     const password = Buffer.from('sealed elsewhere').toString('base64')
@@ -923,64 +915,64 @@ test.describe('Usenet settings', () => {
       file,
       JSON.stringify({ host: '127.0.0.1', port: server.port, tls: false, connections: 3, password })
     )
-    await wifianalyzer.relaunch()
-    expect((await wifianalyzer.api.usenetServer())?.enabled).toBe(true)
+    await wififusion.relaunch()
+    expect((await wififusion.api.usenetServer())?.enabled).toBe(true)
 
-    let dialog = await openUsenetPage(wifianalyzer)
+    let dialog = await openUsenetPage(wififusion)
     await expect(dialog.getByText(`127.0.0.1:${server.port}`)).toBeVisible()
     await dialog.getByRole('switch', { name: 'Usenet downloads' }).click()
     // Nothing changes until Save.
-    expect((await wifianalyzer.api.usenetServer())?.enabled).toBe(true)
+    expect((await wififusion.api.usenetServer())?.enabled).toBe(true)
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(dialog).toBeHidden()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({ enabled: false, connections: 3 })
+    expect(await wififusion.api.usenetServer()).toMatchObject({ enabled: false, connections: 3 })
     // Kept for a session that can unseal it.
     expect(JSON.parse(await readFile(file, 'utf-8')).password).toBe(password)
 
-    await wifianalyzer.relaunch()
-    expect((await wifianalyzer.api.usenetServer())?.enabled).toBe(false)
-    dialog = await openUsenetPage(wifianalyzer)
+    await wififusion.relaunch()
+    expect((await wififusion.api.usenetServer())?.enabled).toBe(false)
+    dialog = await openUsenetPage(wififusion)
     await expect(dialog.getByRole('switch', { name: 'Usenet downloads' })).not.toBeChecked()
     // Saving the server from its own form leaves the switch as it is.
     await dialog.getByRole('button', { name: 'Change server' }).click()
-    const form = wifianalyzer.page.getByRole('dialog', { name: 'Usenet server' })
+    const form = wififusion.page.getByRole('dialog', { name: 'Usenet server' })
     await form.getByLabel('Connections').fill('5')
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toBeHidden()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({ enabled: false, connections: 5 })
+    expect(await wififusion.api.usenetServer()).toMatchObject({ enabled: false, connections: 5 })
     // Its password field left blank, which can't show a password this session can't unseal.
     expect(JSON.parse(await readFile(file, 'utf-8')).password).toBe(password)
   })
 
   test('off, an NZB is no Usenet download, and a running one stops connecting and waits', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer({ delayMs: 40 })
-    await useServer(wifianalyzer, server, { connections: 2 })
+    await useServer(wififusion, server, { connections: 2 })
     const nzb = await nzbOnDisk(server)
-    const id = await wifianalyzer.start(nzb, server.expectedSha())
-    await wifianalyzer.waitUntil((state) => state.kind === 'nzb' && countDone(state) >= 2)
+    const id = await wififusion.start(nzb, server.expectedSha())
+    await wififusion.waitUntil((state) => state.kind === 'nzb' && countDone(state) >= 2)
 
-    await useServer(wifianalyzer, server, { connections: 2, enabled: false })
+    await useServer(wififusion, server, { connections: 2, enabled: false })
     await expect
-      .poll(async () => (await wifianalyzer.byId(id))?.status, { timeout: 10_000 })
+      .poll(async () => (await wififusion.byId(id))?.status, { timeout: 10_000 })
       .toBe('queued')
     await new Promise((resolve) => setTimeout(resolve, 200))
     const served = server.served.length
     // Paused and resumed while off, it fails before it connects.
-    await wifianalyzer.api.pauseDownload(id)
-    await wifianalyzer.api.resumeDownload(id)
+    await wififusion.api.pauseDownload(id)
+    await wififusion.api.resumeDownload(id)
     await expect
-      .poll(async () => (await wifianalyzer.byId(id))?.status, { timeout: 10_000 })
+      .poll(async () => (await wififusion.byId(id))?.status, { timeout: 10_000 })
       .toBe('error')
-    expect((await wifianalyzer.byId(id))?.error).toMatch(/Usenet downloads are off/)
+    expect((await wififusion.byId(id))?.error).toMatch(/Usenet downloads are off/)
     expect(server.served.length).toBe(served)
 
     // An NZB file can't be downloaded; one by link is a plain file, for another newsreader.
-    await expect(wifianalyzer.api.probeUrl(nzb)).rejects.toThrow(/Usenet downloads are off/)
+    await expect(wififusion.api.probeUrl(nzb)).rejects.toThrow(/Usenet downloads are off/)
     const indexer = await indexerFor(server)
     try {
-      const probe = await wifianalyzer.api.probeUrl(indexer.link)
+      const probe = await wififusion.api.probeUrl(indexer.link)
       expect(probe.kind).toBe('http')
       expect(probe.suggestedFileName).toBe('Indexer.Release.nzb')
     } finally {
@@ -988,60 +980,58 @@ test.describe('Usenet settings', () => {
     }
 
     // Back on, the download picks up where it stopped.
-    await useServer(wifianalyzer, server, { connections: 2, enabled: true })
-    await wifianalyzer.api.resumeDownload(id)
-    await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await useServer(wififusion, server, { connections: 2, enabled: true })
+    await wififusion.api.resumeDownload(id)
+    await wififusion.waitForNzbStatus('completed', 30_000)
   })
 
   test('off, running and queued NZBs wait rather than fail, and start once it’s back on', async ({
-    wifianalyzer
+    wififusion
   }) => {
-    await wifianalyzer.api.updateSettings({ downloadsAtOnce: 1 })
+    await wififusion.api.updateSettings({ downloadsAtOnce: 1 })
     const server = await newsServer({ delayMs: 40 })
-    await useServer(wifianalyzer, server, { connections: 2 })
-    const running = await wifianalyzer.start(
+    await useServer(wififusion, server, { connections: 2 })
+    const running = await wififusion.start(
       await nzbOnDisk(server, 'First.Release.nzb'),
       server.expectedSha()
     )
-    await wifianalyzer.waitUntil(
-      (state) => state.id === running && countDone(expectNzb(state)) >= 2
-    )
-    const queued = await wifianalyzer.start(
+    await wififusion.waitUntil((state) => state.id === running && countDone(expectNzb(state)) >= 2)
+    const queued = await wififusion.start(
       await nzbOnDisk(server, 'Second.Release.nzb'),
       server.expectedSha()
     )
-    expect((await wifianalyzer.byId(queued))?.status).toBe('queued')
+    expect((await wififusion.byId(queued))?.status).toBe('queued')
 
-    await useServer(wifianalyzer, server, { connections: 2, enabled: false })
+    await useServer(wififusion, server, { connections: 2, enabled: false })
     // The running one goes back in the queue, which makes room (see pause): the queued one still
     // waits.
     await expect
-      .poll(async () => (await wifianalyzer.byId(running))?.status, { timeout: 10_000 })
+      .poll(async () => (await wififusion.byId(running))?.status, { timeout: 10_000 })
       .toBe('queued')
     await new Promise((resolve) => setTimeout(resolve, 200))
-    const waiting = expectNzb((await wifianalyzer.byId(queued))!)
+    const waiting = expectNzb((await wififusion.byId(queued))!)
     expect(waiting.status).toBe('queued')
     expect(countDone(waiting)).toBe(0)
     expect(waiting.streams).toHaveLength(0)
-    expect((await wifianalyzer.byId(running))?.status).toBe('queued')
+    expect((await wififusion.byId(running))?.status).toBe('queued')
 
     // Back on, both start without being asked.
-    await useServer(wifianalyzer, server, { connections: 2, enabled: true })
+    await useServer(wififusion, server, { connections: 2, enabled: true })
     for (const id of [running, queued]) {
       await expect
-        .poll(async () => (await wifianalyzer.byId(id))?.status, { timeout: 30_000 })
+        .poll(async () => (await wififusion.byId(id))?.status, { timeout: 30_000 })
         .toBe('completed')
     }
   })
 
-  test('the news server is set up from Speed & data limits', async ({ wifianalyzer }) => {
+  test('the news server is set up from Speed & data limits', async ({ wififusion }) => {
     const server = await newsServer()
-    const dialog = await openUsenetPage(wifianalyzer)
+    const dialog = await openUsenetPage(wififusion)
     await expect(dialog.getByText('No news server set up')).toBeVisible()
     await expect(dialog.getByRole('switch', { name: 'Usenet downloads' })).toBeDisabled()
     await dialog.getByRole('button', { name: 'Set up server' }).click()
 
-    const form = wifianalyzer.page.getByRole('dialog', { name: 'Usenet server' })
+    const form = wififusion.page.getByRole('dialog', { name: 'Usenet server' })
     await form.getByLabel('Server').fill('127.0.0.1')
     await form.getByRole('switch', { name: 'SSL' }).click()
     await form.getByLabel('Port').fill(String(server.port))
@@ -1053,35 +1043,35 @@ test.describe('Usenet settings', () => {
     await expect(dialog.getByRole('switch', { name: 'Usenet downloads' })).toBeChecked()
     // Saved already: the server's own Save is what counts, not Cancel here.
     await dialog.getByRole('button', { name: 'Cancel' }).click()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({
+    expect(await wififusion.api.usenetServer()).toMatchObject({
       enabled: true,
       host: '127.0.0.1',
       port: server.port,
       tls: false,
       connections: 2
     })
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    await wififusion.waitForNzbStatus('completed', 30_000)
   })
 
   test('a saved password goes only to the server and username it was saved for', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const server = await newsServer({ username: 'reader', password: 'right' })
     const elsewhere = { host: 'old.example.com', username: 'reader', password: 'old-secret' }
-    await useServer(wifianalyzer, server, elsewhere)
-    await useBackup(wifianalyzer, server, elsewhere)
+    await useServer(wififusion, server, elsewhere)
+    await useBackup(wififusion, server, elsewhere)
     // Moved to this server without the password typed again: neither role sends the old one here.
     const moved = { host: '127.0.0.1', port: server.port, tls: false, username: 'reader' }
     for (const backup of [false, true]) {
       await expect(
-        wifianalyzer.api.testUsenetServer({ ...moved, connections: 2 }, backup)
+        wififusion.api.testUsenetServer({ ...moved, connections: 2 }, backup)
       ).rejects.toThrow(/username or password/)
     }
 
-    let dialog = await openUsenetPage(wifianalyzer)
+    let dialog = await openUsenetPage(wififusion)
     await dialog.getByRole('button', { name: 'Change server' }).click()
-    const form = wifianalyzer.page.getByRole('dialog', { name: 'Usenet server' })
+    const form = wififusion.page.getByRole('dialog', { name: 'Usenet server' })
     await expect(form.getByLabel('Password')).toHaveAttribute('placeholder', 'Saved')
     await form.getByLabel('Server').fill('127.0.0.1')
     await expect(form.getByLabel('Password')).toHaveAttribute('placeholder', '')
@@ -1091,13 +1081,13 @@ test.describe('Usenet settings', () => {
     await form.getByRole('button', { name: 'Save' }).click()
     await expect(form).toBeHidden()
     expect(server.passwords).not.toContain('old-secret')
-    expect((await wifianalyzer.api.usenetServer())?.hasPassword).toBe(false)
+    expect((await wififusion.api.usenetServer())?.hasPassword).toBe(false)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
 
     // The same server and username: the saved password is still used.
-    await useServer(wifianalyzer, server, { username: 'reader', password: 'right' })
-    await wifianalyzer.api.testUsenetServer({ ...moved, connections: 2 })
-    dialog = await openUsenetPage(wifianalyzer)
+    await useServer(wififusion, server, { username: 'reader', password: 'right' })
+    await wififusion.api.testUsenetServer({ ...moved, connections: 2 })
+    dialog = await openUsenetPage(wififusion)
     await dialog.getByRole('button', { name: 'Change server' }).click()
     await expect(form.getByLabel('Password')).toHaveAttribute('placeholder', 'Saved')
     await expect(form.getByText(/^Enter the password/)).toBeHidden()
@@ -1108,26 +1098,26 @@ test.describe('Usenet settings', () => {
 
 test.describe('Backup server settings', () => {
   test('set up from the Usenet page, kept on restart, and an older file still loads', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer()
     const backup = await newsServer()
-    const file = join(wifianalyzer.dirs.userData, 'usenet-server.json')
+    const file = join(wififusion.dirs.userData, 'usenet-server.json')
     // Saved before there was a backup server.
     await writeFile(
       file,
       JSON.stringify({ host: '127.0.0.1', port: main.port, tls: false, connections: 3 })
     )
-    await wifianalyzer.relaunch()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({
+    await wififusion.relaunch()
+    expect(await wififusion.api.usenetServer()).toMatchObject({
       host: '127.0.0.1',
       connections: 3
     })
-    expect((await wifianalyzer.api.usenetServer())?.backup).toBeUndefined()
+    expect((await wififusion.api.usenetServer())?.backup).toBeUndefined()
 
-    const dialog = await openUsenetPage(wifianalyzer)
+    const dialog = await openUsenetPage(wififusion)
     await dialog.getByRole('button', { name: 'Set up backup server' }).click()
-    const form = wifianalyzer.page.getByRole('dialog', { name: 'Backup server' })
+    const form = wififusion.page.getByRole('dialog', { name: 'Backup server' })
     await form.getByLabel('Server').fill('127.0.0.1')
     await form.getByRole('switch').click()
     await form.getByLabel('Port').fill(String(backup.port))
@@ -1140,14 +1130,14 @@ test.describe('Backup server settings', () => {
 
     // Saving the news server from its own form keeps the backup.
     await dialog.getByRole('button', { name: 'Change server' }).click()
-    const mainForm = wifianalyzer.page.getByRole('dialog', { name: 'Usenet server' })
+    const mainForm = wififusion.page.getByRole('dialog', { name: 'Usenet server' })
     await mainForm.getByLabel('Connections').fill('5')
     await mainForm.getByRole('button', { name: 'Save' }).click()
     await expect(mainForm).toBeHidden()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
 
-    await wifianalyzer.relaunch()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({
+    await wififusion.relaunch()
+    expect(await wififusion.api.usenetServer()).toMatchObject({
       enabled: true,
       port: main.port,
       connections: 5,
@@ -1155,31 +1145,31 @@ test.describe('Backup server settings', () => {
     })
   })
 
-  test('the backup server is removed from the Usenet page', async ({ wifianalyzer }) => {
+  test('the backup server is removed from the Usenet page', async ({ wififusion }) => {
     const main = await newsServer()
     const backup = await newsServer()
-    await useServer(wifianalyzer, main)
-    await useBackup(wifianalyzer, backup)
+    await useServer(wififusion, main)
+    await useBackup(wififusion, backup)
 
-    const dialog = await openUsenetPage(wifianalyzer)
+    const dialog = await openUsenetPage(wififusion)
     await expect(dialog.getByText(`127.0.0.1:${backup.port}`)).toBeVisible()
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click()
-    await wifianalyzer.page
+    await wififusion.page
       .getByRole('alertdialog', { name: 'Remove the backup server?' })
       .getByRole('button', { name: 'Remove' })
       .click()
     await expect(dialog.getByText(`127.0.0.1:${backup.port}`)).toBeHidden()
     await expect(dialog.getByRole('button', { name: 'Set up backup server' })).toBeVisible()
-    expect((await wifianalyzer.api.usenetServer())?.backup).toBeUndefined()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({ port: main.port })
+    expect((await wififusion.api.usenetServer())?.backup).toBeUndefined()
+    expect(await wififusion.api.usenetServer()).toMatchObject({ port: main.port })
   })
 
   test('passwords sealed by a keychain this session can’t open stay saved, for either server', async ({
-    wifianalyzer
+    wififusion
   }) => {
     const main = await newsServer()
     const backup = await newsServer()
-    const file = join(wifianalyzer.dirs.userData, 'usenet-server.json')
+    const file = join(wififusion.dirs.userData, 'usenet-server.json')
     const mainPassword = Buffer.from('main, sealed elsewhere').toString('base64')
     const backupPassword = Buffer.from('backup, sealed elsewhere').toString('base64')
     const at = (port: number): object => ({ host: '127.0.0.1', port, tls: false, connections: 2 })
@@ -1191,21 +1181,21 @@ test.describe('Backup server settings', () => {
         backup: { ...at(backup.port), password: backupPassword }
       })
     )
-    await wifianalyzer.relaunch()
-    expect(await wifianalyzer.api.usenetServer()).toMatchObject({
+    await wififusion.relaunch()
+    expect(await wififusion.api.usenetServer()).toMatchObject({
       hasPassword: true,
       passwordUnread: true,
       backup: { hasPassword: true, passwordUnread: true }
     })
 
     // Saving either server without a password typed keeps both as they were.
-    const dialog = await openUsenetPage(wifianalyzer)
+    const dialog = await openUsenetPage(wififusion)
     for (const [button, name] of [
       ['Change backup server', 'Backup server'],
       ['Change server', 'Usenet server']
     ]) {
       await dialog.getByRole('button', { name: button }).click()
-      const form = wifianalyzer.page.getByRole('dialog', { name })
+      const form = wififusion.page.getByRole('dialog', { name })
       await expect(form.getByText(/keychain can’t open it/)).toBeVisible()
       await form.getByLabel('Connections').fill('3')
       await form.getByRole('button', { name: 'Save' }).click()
@@ -1289,7 +1279,7 @@ const twoGaps = (article: { file: number; number: number }): boolean =>
 
 test.describe('NZB repair and unpacking', () => {
   test('gaps are repaired with the .par2 files, then the archive is unpacked and tidied away', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!PAR2 || !SEVEN_ZIP, 'needs par2 and 7-Zip')
     const files = await posted((run) => {
@@ -1299,24 +1289,22 @@ test.describe('NZB repair and unpacking', () => {
     // The archive first, so the gaps are in it.
     files.sort((a, b) => Number(a.name.endsWith('.par2')) - Number(b.name.endsWith('.par2')))
     const server = await newsServer({ files, missing: twoGaps })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), treeSha(CONTENT))
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), treeSha(CONTENT))
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles[0].missing).toBe(2)
     expect(done.postProcess).toMatchObject({ repaired: true, unpacked: true })
     expect(done.postProcess?.unpackedFiles?.sort()).toEqual(['info.txt', 'movie.mkv'])
 
-    await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
+    await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
     await expect(
-      wifianalyzer.page.getByText(
-        '2 missing articles repaired with the .par2 files, then unpacked.'
-      )
+      wififusion.page.getByText('2 missing articles repaired with the .par2 files, then unpacked.')
     ).toBeVisible()
   })
 
   test('more gaps than the .par2 files can repair fail the download, saying so', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!PAR2, 'needs par2')
     const files = [
@@ -1326,17 +1314,17 @@ test.describe('NZB repair and unpacking', () => {
       ))
     ]
     const server = await newsServer({ files, missing: twoGaps })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const failed = await wifianalyzer.waitForNzbStatus('error', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const failed = await wififusion.waitForNzbStatus('error', 30_000)
     expect(failed.error).toBe(
       '2 articles weren’t on the news server, more than the download’s .par2 files can repair.'
     )
   })
 
   test('a 7-Zip archive in volumes is unpacked, its volumes tidied away', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!SEVEN_ZIP, 'needs 7-Zip')
     const files = await posted((run) =>
@@ -1348,15 +1336,15 @@ test.describe('NZB repair and unpacking', () => {
       'Test.Release.7z.003'
     ])
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), treeSha(CONTENT))
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), treeSha(CONTENT))
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess).toMatchObject({ unpacked: true })
   })
 
   test('what an archive holds goes in beside what was posted, overwriting none of it', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!SEVEN_ZIP, 'needs 7-Zip')
     const posts = [{ path: 'info.txt', data: seededBytes(KB, 53) }]
@@ -1367,31 +1355,31 @@ test.describe('NZB repair and unpacking', () => {
       { name: 'info.txt', data: posts[0].data }
     ]
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
     const unpacked = [CONTENT[0], { path: 'info (2).txt', data: CONTENT[1].data }]
-    await wifianalyzer.start(await nzbOnDisk(server), treeSha([...posts, ...unpacked]))
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), treeSha([...posts, ...unpacked]))
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.unpackedFiles?.sort()).toEqual(['info (2).txt', 'movie.mkv'])
   })
 
-  test('a password-protected archive is left as posted, saying so', async ({ wifianalyzer }) => {
+  test('a password-protected archive is left as posted, saying so', async ({ wififusion }) => {
     test.skip(!SEVEN_ZIP, 'needs 7-Zip')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-psecret', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
     )
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
     // 7-Zip writes what it can before it finds the password wrong: that goes again.
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.unpacked).toBeUndefined()
     expect(done.postProcess?.note).toMatch(/Test\.Release\.7z is password-protected/)
   })
 
   test('an archive can’t write through a link another one left: neither is unpacked', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!SEVEN_ZIP, 'needs 7-Zip')
     test.skip(process.platform === 'win32', 'links need more rights on Windows')
@@ -1411,12 +1399,12 @@ test.describe('NZB repair and unpacking', () => {
       }
     ]
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.unpacked).toBeUndefined()
-    expect(done.postProcess?.note).toMatch(/WiFiAnalyzer couldn’t unpack A\.zip/)
+    expect(done.postProcess?.note).toMatch(/WiFiFusion couldn’t unpack A\.zip/)
     expect(await readdir(outside)).toEqual(['notes.txt'])
     expect(await readFile(join(outside, 'notes.txt'), 'utf8')).toBe('mine')
   })
@@ -1451,7 +1439,7 @@ async function parityFor(files: NewsFile[]): Promise<NewsFile[]> {
 
 test.describe('NZB repair and unpacking, RAR', () => {
   test('a RAR archive in volumes is unpacked from its first, its volumes tidied away', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!OPENS_RAR, 'needs 7-Zip or unrar')
     const files = await archives(
@@ -1460,16 +1448,16 @@ test.describe('NZB repair and unpacking, RAR', () => {
       'Multi.Release.part3.rar'
     )
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), treeSha(RAR_CONTENT))
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), treeSha(RAR_CONTENT))
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess).toMatchObject({ unpacked: true })
     expect(done.postProcess?.unpackedFiles?.sort()).toEqual(['info.txt', 'movie.mkv'])
   })
 
   test('old-style volumes (.rar, .r00, .r01) with a gap are repaired, then unpacked', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(!PAR2 || !OPENS_RAR, 'needs par2, and 7-Zip or unrar')
     const volumes = await archives('Old.Release.rar', 'Old.Release.r00', 'Old.Release.r01')
@@ -1479,16 +1467,16 @@ test.describe('NZB repair and unpacking, RAR', () => {
       // In the middle volume.
       missing: (article) => article.file === 1 && article.number === 2
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), treeSha(RAR_CONTENT))
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), treeSha(RAR_CONTENT))
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.nzbFiles.find((file) => file.name === 'Old.Release.r00')?.missing).toBe(1)
     expect(done.postProcess).toMatchObject({ repaired: true, unpacked: true })
 
-    await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
+    await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
     await expect(
-      wifianalyzer.page.getByText('1 missing article repaired with the .par2 files, then unpacked.')
+      wififusion.page.getByText('1 missing article repaired with the .par2 files, then unpacked.')
     ).toBeVisible()
   })
 
@@ -1497,23 +1485,23 @@ test.describe('NZB repair and unpacking, RAR', () => {
     ['Hidden.rar', 'its file names too']
   ]) {
     test(`a RAR archive with a password on ${what} is left as posted, saying so`, async ({
-      wifianalyzer
+      wififusion
     }) => {
       test.skip(!OPENS_RAR, 'needs 7-Zip or unrar')
       const server = await newsServer({ files: await archives(name) })
-      await useServer(wifianalyzer, server)
+      await useServer(wififusion, server)
 
-      await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-      const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+      await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+      const done = await wififusion.waitForNzbStatus('completed', 30_000)
       expect(done.postProcess?.unpacked).toBeUndefined()
       expect(done.postProcess?.note).toBe(
-        `${name} is password-protected, which WiFiAnalyzer can’t unpack yet.`
+        `${name} is password-protected, which WiFiFusion can’t unpack yet.`
       )
       expect((await readdir(done.destinationPath)).sort()).toEqual([name])
 
-      await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
+      await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
       await expect(
-        wifianalyzer.page.getByText(/is password-protected, which WiFiAnalyzer can’t/)
+        wififusion.page.getByText(/is password-protected, which WiFiFusion can’t/)
       ).toBeVisible()
     })
   }
@@ -1521,9 +1509,9 @@ test.describe('NZB repair and unpacking, RAR', () => {
 
 test.describe('NZB repair and unpacking without the tools', () => {
   // Nowhere to find them: they may be installed outside PATH elsewhere (see findTool).
-  test.use({ appEnv: { PATH: join(tmpdir(), 'wifianalyzer-no-tools') } })
+  test.use({ appEnv: { PATH: join(tmpdir(), 'wififusion-no-tools') } })
 
-  test('completes, saying which tool to install', async ({ wifianalyzer }) => {
+  test('completes, saying which tool to install', async ({ wififusion }) => {
     test.skip(process.platform !== 'linux', 'looks outside PATH on Windows and macOS')
     const server = await newsServer({
       files: [
@@ -1532,15 +1520,15 @@ test.describe('NZB repair and unpacking without the tools', () => {
       ],
       missing: (article) => article.file === 0 && article.number === 1
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.note).toMatch(/Install par2/)
-    await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
+    await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
     await expect(
-      wifianalyzer.page.getByText(
-        /Install par2 \(par2cmdline\) and WiFiAnalyzer repairs downloads like this/
+      wififusion.page.getByText(
+        /Install par2 \(par2cmdline\) and WiFiFusion repairs downloads like this/
       )
     ).toBeVisible()
   })
@@ -1558,158 +1546,155 @@ function alive(pid: number): boolean {
 
 test.describe('NZB unpacking, cancelled', () => {
   // A 7-Zip that prints how far it got, then waits to be killed (e2e/tools/slow/7z).
-  const pidFile = join(tmpdir(), `wifianalyzer-slow-7z-${process.pid}.pid`)
+  const pidFile = join(tmpdir(), `wififusion-slow-7z-${process.pid}.pid`)
   test.use({
     appEnv: {
       PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'),
-      WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile
+      WIFIFUSION_E2E_SLOW_TOOL_PID: pidFile
     }
   })
 
-  test('shows the stage, and cancelling kills the tool', async ({ wifianalyzer }) => {
+  test('shows the stage, and cancelling kills the tool', async ({ wififusion }) => {
     test.skip(process.platform === 'win32', 'the stand-in is a shell script')
     const server = await newsServer({
       files: [{ name: 'Test.Release.7z', data: seededBytes(40 * KB, 71) }]
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
-    await wifianalyzer.page.getByText('Test.Release', { exact: true }).first().click()
-    await expect(wifianalyzer.page.getByText('Unpacking… 12%')).toBeVisible()
+    await wififusion.page.getByText('Test.Release', { exact: true }).first().click()
+    await expect(wififusion.page.getByText('Unpacking… 12%')).toBeVisible()
     const pid = Number(await readFile(pidFile, 'utf8'))
     expect(alive(pid)).toBe(true)
 
-    await wifianalyzer.api.cancelDownload(id)
-    await wifianalyzer.waitForNzbStatus('cancelled', 10_000)
+    await wififusion.api.cancelDownload(id)
+    await wififusion.waitForNzbStatus('cancelled', 10_000)
     await expect.poll(() => alive(pid)).toBe(false)
     await rm(pidFile, { force: true })
   })
 })
 
 test.describe('NZB unpacking, stopped by a quit', () => {
-  const pidFile = join(tmpdir(), `wifianalyzer-slow-7z-quit-${process.pid}.pid`)
+  const pidFile = join(tmpdir(), `wififusion-slow-7z-quit-${process.pid}.pid`)
   test.use({
     appEnv: {
       PATH: join(PROJECT_ROOT, 'e2e', 'tools', 'slow'),
-      WIFIANALYZER_E2E_SLOW_TOOL_PID: pidFile
+      WIFIFUSION_E2E_SLOW_TOOL_PID: pidFile
     }
   })
 
-  test('the tool goes with WiFiAnalyzer, and the download unpacks on Resume', async ({
-    wifianalyzer
+  test('the tool goes with WiFiFusion, and the download unpacks on Resume', async ({
+    wififusion
   }) => {
     test.skip(process.platform === 'win32' || !SEVEN_ZIP, 'needs 7-Zip and a shell')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
     )
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), treeSha(CONTENT))
-    await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), treeSha(CONTENT))
+    await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
     const pid = Number(await readFile(pidFile, 'utf8'))
-    await wifianalyzer.quit()
+    await wififusion.quit()
     expect(alive(pid)).toBe(false)
     await rm(pidFile, { force: true })
 
     // Not done, so not completed: it waits for Resume, with the real 7-Zip this time.
-    await wifianalyzer.relaunch({ PATH: process.env.PATH ?? '' })
-    const paused = await wifianalyzer.waitForNzbStatus('paused')
+    await wififusion.relaunch({ PATH: process.env.PATH ?? '' })
+    const paused = await wififusion.waitForNzbStatus('paused')
     expect(paused.postProcess?.stage).toBe('unpacking')
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess).toMatchObject({ unpacked: true })
   })
 
-  test('stopped once unpacked, it only deletes the archives on Resume', async ({
-    wifianalyzer
-  }) => {
+  test('stopped once unpacked, it only deletes the archives on Resume', async ({ wififusion }) => {
     test.skip(process.platform === 'win32', 'the stand-in is a shell script')
     const server = await newsServer({
       files: [{ name: 'Test.Release.7z', data: seededBytes(40 * KB, 72) }]
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), treeSha([CONTENT[0]]))
-    const unpacking = await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), treeSha([CONTENT[0]]))
+    const unpacking = await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await rm(pidFile, { force: true })
     // As a quit right after the last move leaves it: unpacked and saved, the archive still there.
     const folder = unpacking.destinationPath
     for (const name of await readdir(folder)) {
-      if (name.startsWith('.wifianalyzer-unpack-'))
-        await rm(join(folder, name), { recursive: true })
+      if (name.startsWith('.wififusion-unpack-')) await rm(join(folder, name), { recursive: true })
     }
     await writeFile(join(folder, 'movie.mkv'), CONTENT[0].data)
-    const manifestPath = join(wifianalyzer.dirs.userData, 'downloads', id, 'manifest.json')
+    const manifestPath = join(wififusion.dirs.userData, 'downloads', id, 'manifest.json')
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'))
     Object.assign(manifest.state.postProcess, { unpacked: true, unpackedNames: ['movie.mkv'] })
     await writeFile(manifestPath, JSON.stringify(manifest))
 
-    await wifianalyzer.relaunch()
-    await wifianalyzer.waitForNzbStatus('paused')
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.relaunch()
+    await wififusion.waitForNzbStatus('paused')
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.unpacked).toBe(true)
     expect(await readdir(folder)).toEqual(['movie.mkv'])
   })
 
   test('an unpack cut short by a quit isn’t resumed while Usenet is off', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(process.platform === 'win32' || !SEVEN_ZIP, 'needs 7-Zip and a shell')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
     )
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), treeSha(CONTENT))
-    await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), treeSha(CONTENT))
+    await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await rm(pidFile, { force: true })
-    await wifianalyzer.relaunch({ PATH: process.env.PATH ?? '' })
-    await wifianalyzer.waitForNzbStatus('paused')
-    await useServer(wifianalyzer, server, { enabled: false })
+    await wififusion.relaunch({ PATH: process.env.PATH ?? '' })
+    await wififusion.waitForNzbStatus('paused')
+    await useServer(wififusion, server, { enabled: false })
 
-    await wifianalyzer.api.resumeDownload(id)
-    const failed = await wifianalyzer.waitForNzbStatus('error', 10_000)
+    await wififusion.api.resumeDownload(id)
+    const failed = await wififusion.waitForNzbStatus('error', 10_000)
     expect(failed.error).toMatch(/Usenet downloads are off/)
     expect(failed.resumable).toBe(true)
     expect(failed.postProcess).toMatchObject({ stage: 'unpacking' })
     expect(failed.postProcess?.unpacked).toBeFalsy()
 
     // Back on, it unpacks.
-    await useServer(wifianalyzer, server, { enabled: true })
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await useServer(wififusion, server, { enabled: true })
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess).toMatchObject({ unpacked: true })
   })
 
   /** Leaves `id` as a crash in the middle of unpacking would: its stage saved, a staging folder
    * with half a file in it, and one file already moved into the download's folder. */
   async function crashedWhileUnpacking(
-    wifianalyzer: WiFiAnalyzerApp,
+    wififusion: WiFiFusionApp,
     id: string,
     folder: string
   ): Promise<void> {
-    await mkdir(join(folder, '.wifianalyzer-unpack-crash'))
-    await writeFile(join(folder, '.wifianalyzer-unpack-crash', 'info.txt'), 'half')
+    await mkdir(join(folder, '.wififusion-unpack-crash'))
+    await writeFile(join(folder, '.wififusion-unpack-crash', 'info.txt'), 'half')
     await writeFile(join(folder, 'movie.mkv'), 'moved before the crash')
-    const manifestPath = join(wifianalyzer.dirs.userData, 'downloads', id, 'manifest.json')
+    const manifestPath = join(wififusion.dirs.userData, 'downloads', id, 'manifest.json')
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'))
     expect(manifest.state.postProcess.stage).toBe('unpacking')
     manifest.state.postProcess.unpackedNames = ['movie.mkv']
@@ -1717,54 +1702,54 @@ test.describe('NZB unpacking, stopped by a quit', () => {
   }
 
   test('after a crash mid-unpack, Resume clears what it left and unpacks again', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(process.platform === 'win32' || !SEVEN_ZIP, 'needs 7-Zip and a shell')
     const files = await posted((run) =>
       run(SEVEN_ZIP!, ['a', '-mx0', 'Test.Release.7z', 'movie.mkv', 'info.txt'])
     )
     const server = await newsServer({ files })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), treeSha(CONTENT))
-    const unpacking = await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), treeSha(CONTENT))
+    const unpacking = await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await rm(pidFile, { force: true })
-    await crashedWhileUnpacking(wifianalyzer, id, unpacking.destinationPath)
+    await crashedWhileUnpacking(wififusion, id, unpacking.destinationPath)
 
-    await wifianalyzer.relaunch({ PATH: process.env.PATH ?? '' })
-    await wifianalyzer.waitForNzbStatus('paused')
-    await wifianalyzer.api.resumeDownload(id)
-    const done = await wifianalyzer.waitForNzbStatus('completed', 30_000)
+    await wififusion.relaunch({ PATH: process.env.PATH ?? '' })
+    await wififusion.waitForNzbStatus('paused')
+    await wififusion.api.resumeDownload(id)
+    const done = await wififusion.waitForNzbStatus('completed', 30_000)
     expect(done.postProcess?.unpackedFiles?.sort()).toEqual(['info.txt', 'movie.mkv'])
     // The tree check: no staging folder, no "movie (2).mkv", the real movie.mkv.
   })
 
   test('cancelled after a crash mid-unpack, nothing of the download is left', async ({
-    wifianalyzer
+    wififusion
   }) => {
     test.skip(process.platform === 'win32', 'the stand-in is a shell script')
     const server = await newsServer({
       files: [{ name: 'Test.Release.7z', data: seededBytes(40 * KB, 73) }]
     })
-    await useServer(wifianalyzer, server)
+    await useServer(wififusion, server)
 
-    const id = await wifianalyzer.start(await nzbOnDisk(server), server.expectedSha())
-    const unpacking = await wifianalyzer.waitUntil(
+    const id = await wififusion.start(await nzbOnDisk(server), server.expectedSha())
+    const unpacking = await wififusion.waitUntil(
       (state) => state.kind === 'nzb' && state.postProcess?.percent === 12,
       30_000
     )
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await rm(pidFile, { force: true })
-    await crashedWhileUnpacking(wifianalyzer, id, unpacking.destinationPath)
+    await crashedWhileUnpacking(wififusion, id, unpacking.destinationPath)
 
-    await wifianalyzer.relaunch()
-    await wifianalyzer.waitForNzbStatus('paused')
-    await wifianalyzer.api.cancelDownload(id)
-    await wifianalyzer.waitForNzbStatus('cancelled', 10_000)
+    await wififusion.relaunch()
+    await wififusion.waitForNzbStatus('paused')
+    await wififusion.api.cancelDownload(id)
+    await wififusion.waitForNzbStatus('cancelled', 10_000)
     await expect(readdir(unpacking.destinationPath)).rejects.toThrow(/ENOENT/)
   })
 })

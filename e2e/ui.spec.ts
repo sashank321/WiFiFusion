@@ -13,10 +13,10 @@ const SIZE = 24 * BLOCK
 
 /** The destination picker and "Reveal in Finder" go through native OS UI — replace both. */
 async function stubNativeUi(
-  wifianalyzer: import('./fixtures').WiFiAnalyzerApp,
+  wififusion: import('./fixtures').WiFiFusionApp,
   destination: string
 ): Promise<void> {
-  await wifianalyzer.evaluateMain(({ dialog, shell }, dest) => {
+  await wififusion.evaluateMain(({ dialog, shell }, dest) => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [dest] })) as never
     const revealed: string[] = []
     ;(globalThis as Record<string, unknown>).__revealed = revealed
@@ -25,31 +25,31 @@ async function stubNativeUi(
 }
 
 test('Show in Finder on a download in progress shows its staging file', async ({
-  wifianalyzer,
+  wififusion,
   serve,
   dirs
 }) => {
   const origin = await serve({ size: SIZE })
-  await stubNativeUi(wifianalyzer, dirs.dest)
+  await stubNativeUi(wififusion, dirs.dest)
   const reached = origin.hold(6 * BLOCK)
-  const id = await wifianalyzer.start(origin.url(), origin.sha256)
+  const id = await wififusion.start(origin.url(), origin.sha256)
   await reached
-  const { destinationPath } = (await wifianalyzer.api.listDownloads()).find(
+  const { destinationPath } = (await wififusion.api.listDownloads()).find(
     (entry) => entry.state.id === id
   )!.state
-  // The final file isn't there yet: what's on disk is `<name>.wifianalyzer`.
-  expect(await wifianalyzer.api.revealDownload(id)).toBe(true)
+  // The final file isn't there yet: what's on disk is `<name>.wififusion`.
+  expect(await wififusion.api.revealDownload(id)).toBe(true)
   expect(
-    await wifianalyzer.evaluateMain(() => (globalThis as Record<string, unknown>).__revealed, null)
-  ).toEqual([`${destinationPath}.wifianalyzer`])
+    await wififusion.evaluateMain(() => (globalThis as Record<string, unknown>).__revealed, null)
+  ).toEqual([`${destinationPath}.wififusion`])
   origin.release()
 })
 
 test.describe('a torrent through the UI', () => {
   // This journey inspects a peer row, not network reassignment. Keep one network stable;
   // routing across networks and globally unique peer IDs are checked by torrent specs/invariants.
-  test.use({ appEnv: { WIFIANALYZER_E2E_INTERFACES: interfacesEnv({ a: NETWORKS.a }) } })
-  test('choose its files, watch its peers, finish', async ({ wifianalyzer, dirs }) => {
+  test.use({ appEnv: { WIFIFUSION_E2E_INTERFACES: interfacesEnv({ a: NETWORKS.a }) } })
+  test('choose its files, watch its peers, finish', async ({ wififusion, dirs }) => {
     const swarm = await new Swarm().start()
     try {
       const files = ['a.bin', 'b.bin', 'c.bin'].map((name, index) =>
@@ -59,14 +59,14 @@ test.describe('a torrent through the UI', () => {
       const options = { folder: 'Trio', pieceLength: 64 * 1024, uploadLimit: 200 * 1024 }
       await swarm.seed(files, options)
       const torrent = await swarm.seed(files, options)
-      await stubNativeUi(wifianalyzer, dirs.dest)
-      const page = wifianalyzer.page
+      await stubNativeUi(wififusion, dirs.dest)
+      const page = wififusion.page
 
-      const link = await wifianalyzer.newDownload()
+      const link = await wififusion.newDownload()
       await page.getByRole('button', { name: 'Change' }).click()
       await link.fill(await torrentFileOnDisk(torrent))
       await page.getByRole('checkbox', { name: /b\.bin/ }).click()
-      await wifianalyzer.expectNextDownload(
+      await wififusion.expectNextDownload(
         treeSha(
           [files[0], files[2]].map((data) => ({ path: (data as { name?: string }).name!, data }))
         )
@@ -133,7 +133,7 @@ test.describe('a torrent through the UI', () => {
   })
 
   test('choose its files from the folder tree, before it starts and as it runs', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     // The throttled seeders below need longer than the default to finish the readme.
@@ -148,15 +148,15 @@ test.describe('a torrent through the UI', () => {
       await swarm.seed(files, options)
       const torrentPath = await torrentFileOnDisk(await swarm.seed(files, options))
       // Main is sent indexes in the torrent's own order, which needn't be the order seeded.
-      const probe = await wifianalyzer.api.probeUrl(torrentPath)
+      const probe = await wififusion.api.probeUrl(torrentPath)
       if (probe.kind !== 'torrent') throw new Error('Expected torrent metadata')
       const order = probe.torrent.files.map((file) => file.path.split(/[\\/]/).slice(1).join('/'))
       const indexesOf = (...wanted: string[]): number[] =>
         wanted.map((name) => order.indexOf(name)).sort((a, b) => a - b)
-      await stubNativeUi(wifianalyzer, dirs.dest)
-      const page = wifianalyzer.page
+      await stubNativeUi(wififusion, dirs.dest)
+      const page = wififusion.page
 
-      const link = await wifianalyzer.newDownload()
+      const link = await wififusion.newDownload()
       await page.getByRole('button', { name: 'Change' }).click()
       await link.fill(torrentPath)
       const tree = page.getByRole('group', { name: 'Files' })
@@ -189,18 +189,16 @@ test.describe('a torrent through the UI', () => {
 
       // Season 1 left out, then Season 2 too once it runs: only the readme is published.
       await tree.getByText('Season 1', { exact: true }).click()
-      await wifianalyzer.expectNextDownload(treeSha([{ path: 'readme.txt', data: files[3] }]))
+      await wififusion.expectNextDownload(treeSha([{ path: 'readme.txt', data: files[3] }]))
       await download.click()
-      const started = expectTorrent(
-        await wifianalyzer.waitUntil((state) => state.kind === 'torrent')
-      )
+      const started = expectTorrent(await wififusion.waitUntil((state) => state.kind === 'torrent'))
       expect(started.files.selected).toEqual(indexesOf('Season 2/c.bin', 'readme.txt'))
 
       await page.getByRole('button', { name: /^2 of 4 files/ }).click()
       const running = page.getByRole('group', { name: 'Files' })
       const runningBox = (name: string | RegExp): Locator => running.getByRole('checkbox', { name })
       const selected = async (): Promise<number[] | undefined> =>
-        (await wifianalyzer.currentTorrent())?.files.selected
+        (await wififusion.currentTorrent())?.files.selected
 
       // None would leave nothing: refused, and nothing is sent.
       await running.getByRole('button', { name: 'None', exact: true }).click()
@@ -210,7 +208,7 @@ test.describe('a torrent through the UI', () => {
       // All asks for every file; then each season's name drops its folder, one change at a time.
       await running.getByRole('button', { name: 'All', exact: true }).click()
       await expect(runningBox(/^a\.bin/)).toBeChecked()
-      await expect.poll(async () => (await wifianalyzer.currentTorrent())?.files.chosen).toBe(4)
+      await expect.poll(async () => (await wififusion.currentTorrent())?.files.chosen).toBe(4)
       await running.getByText('Season 1', { exact: true }).click()
       await expect(runningBox(/^a\.bin/)).not.toBeChecked()
       await expect.poll(selected).toEqual(indexesOf('Season 2/c.bin', 'readme.txt'))
@@ -218,7 +216,7 @@ test.describe('a torrent through the UI', () => {
       await expect(runningBox(/^c\.bin/)).not.toBeChecked()
       await expect.poll(selected).toEqual(indexesOf('readme.txt'))
 
-      const done = await wifianalyzer.waitForTorrentStatus('completed', 60_000)
+      const done = await wififusion.waitForTorrentStatus('completed', 60_000)
       expect(done.files).toEqual({ chosen: 1, total: 4, selected: indexesOf('readme.txt') })
     } finally {
       await swarm.stop()
@@ -228,10 +226,10 @@ test.describe('a torrent through the UI', () => {
 
 test.describe('UI journeys @smoke', () => {
   test('minimum window keeps download controls and a network row in view', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
-    const minimum = await wifianalyzer.evaluateMain(({ BrowserWindow }) => {
+    const minimum = await wififusion.evaluateMain(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0]
       const [width, height] = window.getMinimumSize()
       window.setSize(width, height)
@@ -241,9 +239,9 @@ test.describe('UI journeys @smoke', () => {
     expect(minimum.size).toEqual(minimum.minimum)
     const origin = await serve({ size: SIZE })
     const reached = origin.hold(0)
-    await wifianalyzer.start(origin.url(), origin.sha256)
+    await wififusion.start(origin.url(), origin.sha256)
     await reached
-    const page = wifianalyzer.page
+    const page = wififusion.page
     await page.getByRole('button', { name: 'Open test.bin', exact: true }).click()
     // An empty bar is still a progress indicator: its track and accessible value must exist
     // before the server sends the first byte.
@@ -270,22 +268,22 @@ test.describe('UI journeys @smoke', () => {
     })
     origin.release()
     await page.getByRole('button', { name: 'Resume', exact: true }).click()
-    await wifianalyzer.waitForHttpStatus('completed')
+    await wififusion.waitForHttpStatus('completed')
     await expect(page.getByRole('button', { name: /Show in (Finder|folder)/ })).toBeInViewport({
       ratio: 1
     })
   })
 
   test('paste a link, start, pause, resume, finish, reveal the file', async ({
-    wifianalyzer,
+    wififusion,
     serve,
     dirs
   }) => {
     const origin = await serve({ size: SIZE })
-    await stubNativeUi(wifianalyzer, dirs.dest)
-    const page = wifianalyzer.page
+    await stubNativeUi(wififusion, dirs.dest)
+    const page = wififusion.page
 
-    const link = await wifianalyzer.newDownload()
+    const link = await wififusion.newDownload()
     await page.getByRole('button', { name: 'Change' }).click()
     await link.fill(origin.url())
     const start = page.getByRole('button', { name: 'Download' })
@@ -293,11 +291,11 @@ test.describe('UI journeys @smoke', () => {
     await page.getByRole('group', { name: 'Streams' }).getByRole('button', { name: '8' }).click()
 
     const reached = origin.hold(6 * BLOCK)
-    await wifianalyzer.expectNextDownload(origin.sha256)
+    await wififusion.expectNextDownload(origin.sha256)
     await start.click()
     await reached
     // The streams picked in the dialog reach the download.
-    const { id } = (await wifianalyzer.current())!
+    const { id } = (await wififusion.current())!
     const manifestPath = join(dirs.userData, 'downloads', id, 'manifest.json')
     await expect
       .poll(async () => JSON.parse(await readFile(manifestPath, 'utf-8')).requestPayload)
@@ -317,23 +315,23 @@ test.describe('UI journeys @smoke', () => {
     await expect(page.getByText('Streams', { exact: true })).toBeVisible()
     await expect(page.getByText(/^written in \d+ chunks/)).toBeVisible()
     await reveal.click()
-    const { destinationPath } = (await wifianalyzer.current())!
+    const { destinationPath } = (await wififusion.current())!
     await expect
       .poll(() =>
-        wifianalyzer.evaluateMain(() => (globalThis as Record<string, unknown>).__revealed, null)
+        wififusion.evaluateMain(() => (globalThis as Record<string, unknown>).__revealed, null)
       )
       .toEqual([destinationPath])
   })
 
   test('delete through the confirmation dialog, then download it again', async ({
-    wifianalyzer,
+    wififusion,
     serve,
     dirs
   }) => {
     const origin = await serve({ size: SIZE })
-    await stubNativeUi(wifianalyzer, dirs.dest)
-    const page = wifianalyzer.page
-    let link = await wifianalyzer.newDownload()
+    await stubNativeUi(wififusion, dirs.dest)
+    const page = wififusion.page
+    let link = await wififusion.newDownload()
     await page.getByRole('button', { name: 'Change' }).click()
     await link.fill(origin.url())
 
@@ -346,40 +344,40 @@ test.describe('UI journeys @smoke', () => {
     // Gone, with what it had downloaded.
     await expect(page.getByText('No downloads yet')).toBeVisible()
 
-    link = await wifianalyzer.newDownload()
+    link = await wififusion.newDownload()
     await link.fill(origin.url())
-    await wifianalyzer.expectNextDownload(origin.sha256)
+    await wififusion.expectNextDownload(origin.sha256)
     await page.getByRole('button', { name: 'Download' }).click({ timeout: 5000 })
-    await wifianalyzer.waitForStatus('completed')
+    await wififusion.waitForStatus('completed')
   })
 
   test('a link the server rejects shows the error and keeps Download disabled', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: SIZE })
     origin.setRule(() => ({ status: 404 }))
-    const page = wifianalyzer.page
-    await (await wifianalyzer.newDownload()).fill(origin.url())
+    const page = wififusion.page
+    await (await wififusion.newDownload()).fill(origin.url())
     await expect(page.getByText(/couldn’t be found/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Download' })).toBeDisabled()
   })
 
-  test('New download dialog shows free space on destination folder', async ({ wifianalyzer }) => {
-    await wifianalyzer.newDownload()
-    const dialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
+  test('New download dialog shows free space on destination folder', async ({ wififusion }) => {
+    await wififusion.newDownload()
+    const dialog = wififusion.page.getByRole('dialog', { name: 'New download' })
     await expect(dialog.getByText(/\(\d+(\.\d+)?\s*(B|KB|MB|GB|TB)\s*free\)/)).toBeVisible()
   })
 
-  test('a completed download is shown again after a restart', async ({ wifianalyzer, serve }) => {
+  test('a completed download is shown again after a restart', async ({ wififusion, serve }) => {
     const origin = await serve({ size: SIZE })
-    await wifianalyzer.start(origin.url(), origin.sha256)
-    const { fileName } = await wifianalyzer.waitForStatus('completed')
-    await wifianalyzer.relaunch()
+    await wififusion.start(origin.url(), origin.sha256)
+    const { fileName } = await wififusion.waitForStatus('completed')
+    await wififusion.relaunch()
     // Listed under Finished; opened, it shows as it did when it finished.
-    await wifianalyzer.page.getByRole('button', { name: `Open ${fileName}` }).click()
+    await wififusion.page.getByRole('button', { name: `Open ${fileName}` }).click()
     await expect(
-      wifianalyzer.page.getByRole('button', { name: /Show in (Finder|folder)/ })
+      wififusion.page.getByRole('button', { name: /Show in (Finder|folder)/ })
     ).toBeVisible()
   })
 })
@@ -387,10 +385,10 @@ test.describe('UI journeys @smoke', () => {
 // What a user sets is still set after they reload or restart — checked only through what they see.
 test.describe('settings @smoke', () => {
   test('every choice survives a reload and a restart, even made right before', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
-    const page = (): Page => wifianalyzer.page
+    const page = (): Page => wififusion.page
     const themeToggle = page().getByRole('button', { name: /^Switch to (dark|light) theme$/ })
     // After switching, the toggle offers to switch back.
     const labelAfterSwitch = (await themeToggle.getAttribute('aria-label'))!.includes('dark')
@@ -398,8 +396,8 @@ test.describe('settings @smoke', () => {
       : 'Switch to dark theme'
     await themeToggle.click()
 
-    await stubNativeUi(wifianalyzer, dirs.dest)
-    await wifianalyzer.newDownload()
+    await stubNativeUi(wififusion, dirs.dest)
+    await wififusion.newDownload()
     await page().getByRole('button', { name: 'Change' }).click()
     const destinationRow = (): Locator => page().getByText('Save to', { exact: true }).locator('..')
     const destination = async (): Promise<string> =>
@@ -424,7 +422,7 @@ test.describe('settings @smoke', () => {
 
     const expectAllKept = async (): Promise<void> => {
       await expect(page().getByRole('button', { name: labelAfterSwitch })).toBeVisible()
-      await wifianalyzer.newDownload()
+      await wififusion.newDownload()
       await expect.poll(destination).toBe(chosenDestination)
       // Presentation may abbreviate home; persistence must retain the usable absolute path.
       const saved = JSON.parse(await readFile(join(dirs.userData, 'app-settings.json'), 'utf8'))
@@ -447,47 +445,47 @@ test.describe('settings @smoke', () => {
     // No waiting for saves: a user doesn't either.
     await page().reload()
     await expectAllKept()
-    await wifianalyzer.relaunch()
+    await wififusion.relaunch()
     await expectAllKept()
   })
 
   test('a broken settings file falls back to what a fresh install shows', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const settingsPath = join(dirs.userData, 'app-settings.json')
     // New download's "Save to" row, as the user sees it — compared whole, so no platform's idea
     // of the default folder is baked into the test.
     const choices = async (): Promise<string> => {
-      await wifianalyzer.newDownload()
-      const row = await wifianalyzer.page
+      await wififusion.newDownload()
+      const row = await wififusion.page
         .getByText('Save to', { exact: true })
         .locator('..')
         .innerText()
-      await wifianalyzer.page.keyboard.press('Escape')
+      await wififusion.page.keyboard.press('Escape')
       // Free space shows up when it's ready; only the folder is compared.
       return row.replace(/\s*\([^)]*free\)/, '')
     }
     const fresh = await choices()
 
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await writeFile(settingsPath, '{"destinationDir": "/')
-    await wifianalyzer.launch()
+    await wififusion.launch()
     expect(await choices()).toEqual(fresh)
 
-    await wifianalyzer.quit()
+    await wififusion.quit()
     await writeFile(settingsPath, JSON.stringify({ destinationDir: join(dirs.dest, 'unplugged') }))
-    await wifianalyzer.launch()
+    await wififusion.launch()
     expect(await choices()).toEqual(fresh)
   })
 })
 
 test.describe('no networks', () => {
-  test.use({ appEnv: { WIFIANALYZER_E2E_INTERFACES: '' } })
+  test.use({ appEnv: { WIFIFUSION_E2E_INTERFACES: '' } })
 
-  test('New download says why it has no network to offer @smoke', async ({ wifianalyzer }) => {
-    await wifianalyzer.newDownload()
-    const dialog = wifianalyzer.page.getByRole('dialog', { name: 'New download' })
+  test('New download says why it has no network to offer @smoke', async ({ wififusion }) => {
+    await wififusion.newDownload()
+    const dialog = wififusion.page.getByRole('dialog', { name: 'New download' })
     await expect(
       dialog.getByText(
         'No networks connected. Join a Wi-Fi network, plug in Ethernet, or connect your phone using USB tethering.'
@@ -497,20 +495,18 @@ test.describe('no networks', () => {
     await expect(dialog.getByRole('button', { name: 'Download', exact: true })).toBeDisabled()
   })
 
-  test('a network appearing makes the list ready for downloads @smoke', async ({
-    wifianalyzer
-  }) => {
-    await expect(wifianalyzer.page.getByText('No networks connected')).toBeVisible()
+  test('a network appearing makes the list ready for downloads @smoke', async ({ wififusion }) => {
+    await expect(wififusion.page.getByText('No networks connected')).toBeVisible()
     // A manual scan is safe while the list stays empty. Once an interface appears, the
     // background monitor can remove this button before Playwright finishes clicking it.
-    await wifianalyzer.page.getByRole('button', { name: 'Scan again' }).click()
-    await expect(wifianalyzer.page.getByText('No networks connected')).toBeVisible()
-    await wifianalyzer.evaluateMain(
+    await wififusion.page.getByRole('button', { name: 'Scan again' }).click()
+    await expect(wififusion.page.getByText('No networks connected')).toBeVisible()
+    await wififusion.evaluateMain(
       (_electron, value) => {
-        process.env['WIFIANALYZER_E2E_INTERFACES'] = value
+        process.env['WIFIFUSION_E2E_INTERFACES'] = value
       },
       interfacesEnv({ a: NETWORKS['a'] })
     )
-    await expect(wifianalyzer.page.getByText('No downloads yet')).toBeVisible()
+    await expect(wififusion.page.getByText('No downloads yet')).toBeVisible()
   })
 })

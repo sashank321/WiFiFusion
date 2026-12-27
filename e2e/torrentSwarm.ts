@@ -75,7 +75,7 @@ export class Swarm {
     // A folder of its own, as leech() has: left to webtorrent, every seeder shares /tmp/webtorrent,
     // and two tests seeding different files under one name in parallel overwrite each other's —
     // the seeder then serves pieces that fail verification, forever.
-    const path = await mkdtemp(join(tmpdir(), 'wifianalyzer-seed-'))
+    const path = await mkdtemp(join(tmpdir(), 'wififusion-seed-'))
     return new Promise((resolve) =>
       client.seed(
         files.length === 1 ? files[0] : files,
@@ -94,7 +94,7 @@ export class Swarm {
   /** A client fetching `torrent` from the swarm, into a folder of its own. */
   async leech(torrent: Torrent): Promise<Torrent> {
     const client = await this.client()
-    const path = await mkdtemp(join(tmpdir(), 'wifianalyzer-leech-'))
+    const path = await mkdtemp(join(tmpdir(), 'wififusion-leech-'))
     return client.add(torrent.torrentFile, { path })
   }
 
@@ -119,7 +119,7 @@ export async function torrentFileOnDisk(
   torrent: Torrent,
   fileName = torrent.name
 ): Promise<string> {
-  const path = join(await mkdtemp(join(tmpdir(), 'wifianalyzer-torrent-')), `${fileName}.torrent`)
+  const path = join(await mkdtemp(join(tmpdir(), 'wififusion-torrent-')), `${fileName}.torrent`)
   await writeFile(path, torrent.torrentFile)
   return path
 }

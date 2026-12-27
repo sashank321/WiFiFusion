@@ -11,7 +11,7 @@ import {
   finishWelcome,
   LAN_ADDRESS,
   makeDirs,
-  WiFiAnalyzerApp,
+  WiFiFusionApp,
   PROJECT_ROOT
 } from './fixtures'
 import { NewsServer } from './newsServer'
@@ -65,7 +65,7 @@ async function localSink(): Promise<Sink> {
   }
 }
 
-const test = base.extend<{ sink: Sink; app: WiFiAnalyzerApp }>({
+const test = base.extend<{ sink: Sink; app: WiFiFusionApp }>({
   // eslint-disable-next-line no-empty-pattern
   sink: async ({}, use) => {
     const sink = await localSink()
@@ -77,9 +77,9 @@ const test = base.extend<{ sink: Sink; app: WiFiAnalyzerApp }>({
   },
   app: async ({ sink }, use) => {
     const { dirs, dispose } = await makeDirs()
-    const app = new WiFiAnalyzerApp(dirs, {
-      WIFIANALYZER_E2E_SENTRY_PORT: String(sink.port),
-      WIFIANALYZER_E2E_MANUAL_WELCOME: '1',
+    const app = new WiFiFusionApp(dirs, {
+      WIFIFUSION_E2E_SENTRY_PORT: String(sink.port),
+      WIFIFUSION_E2E_MANUAL_WELCOME: '1',
       DO_NOT_TRACK: '0'
     })
     try {
@@ -91,7 +91,7 @@ const test = base.extend<{ sink: Sink; app: WiFiAnalyzerApp }>({
   }
 })
 
-async function privacy(app: WiFiAnalyzerApp): Promise<Locator> {
+async function privacy(app: WiFiFusionApp): Promise<Locator> {
   await expect(app.page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible()
   await app.page.keyboard.press(process.platform === 'darwin' ? 'Meta+,' : 'Control+,')
   const settings = app.page.getByRole('dialog', { name: 'Settings' })
@@ -399,7 +399,7 @@ test('failure publishing a completed file preserves the original error and UI ou
       const fs = process.getBuiltinModule('node:fs/promises')
       const rename = fs.rename
       fs.rename = async (from, to) => {
-        if (String(from).endsWith('.wifianalyzer'))
+        if (String(from).endsWith('.wififusion'))
           throw Object.assign(new Error(message), { code: 'ENOSPC' })
         return rename(from, to)
       }
@@ -425,8 +425,8 @@ test('Finishing the welcome with Do Not Track saves the displayed off choice; un
   await expect(toggle).not.toBeChecked()
   await finishWelcome(app.page)
   await expect(app.page.getByRole('dialog')).toHaveCount(0)
-  await app.relaunch({ DO_NOT_TRACK: '0', WIFIANALYZER_E2E_SENTRY_PORT: 'invalid-host:9000' })
-  expect(await app.page.evaluate(() => window.wifianalyzer.initialState)).toMatchObject({
+  await app.relaunch({ DO_NOT_TRACK: '0', WIFIFUSION_E2E_SENTRY_PORT: 'invalid-host:9000' })
+  expect(await app.page.evaluate(() => window.wififusion.initialState)).toMatchObject({
     v1ErrorReporting: false,
     reportingAvailability: 'unconfigured'
   })

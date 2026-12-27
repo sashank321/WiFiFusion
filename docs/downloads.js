@@ -1,5 +1,5 @@
 /*
- * What WiFiAnalyzer's download page and its GitHub Release notes say about each file we ship, and which
+ * What WiFiFusion's download page and its GitHub Release notes say about each file we ship, and which
  * one to put in front of a visitor. Plain ES5 so the page can load it as-is; the release-notes
  * script and the tests load it with require().
  *
@@ -33,12 +33,12 @@
     ],
     win: ['One installer covers both regular (x64) and ARM PCs.'],
     linux: [
-      'AppImage: `chmod +x wifianalyzer-*.AppImage`, then run it. Recent Ubuntu needs FUSE 2 first: `sudo apt install libfuse2t64` (older releases call it `libfuse2`) — or use the .deb, which needs nothing extra.',
-      '.deb: `sudo apt install ./wifianalyzer_*.deb`.',
-      '.rpm (Fedora / RHEL): `sudo dnf install ./wifianalyzer-*.rpm`.',
-      '.tar.gz (Arch, or anywhere without FUSE): `tar xzf wifianalyzer-*.tar.gz`, then run `./wifianalyzer` inside the extracted folder.',
+      'AppImage: `chmod +x wififusion-*.AppImage`, then run it. Recent Ubuntu needs FUSE 2 first: `sudo apt install libfuse2t64` (older releases call it `libfuse2`) — or use the .deb, which needs nothing extra.',
+      '.deb: `sudo apt install ./wififusion_*.deb`.',
+      '.rpm (Fedora / RHEL): `sudo dnf install ./wififusion-*.rpm`.',
+      '.tar.gz (Arch, or anywhere without FUSE): `tar xzf wififusion-*.tar.gz`, then run `./wififusion` inside the extracted folder.',
       'Don’t open the AppImage with Disks (it isn’t a disk image — an “image is smaller than the target device” message means it was opened there). Make it executable and run it as above.',
-      'Using more than one network needs Linux kernel 5.7 or newer (any current distro); on older kernels WiFiAnalyzer can only use the default network.'
+      'Using more than one network needs Linux kernel 5.7 or newer (any current distro); on older kernels WiFiFusion can only use the default network.'
     ]
   }
 
@@ -314,7 +314,7 @@
     return out.join('\n')
   }
 
-  root.WiFiAnalyzerDownloads = {
+  root.WiFiFusionDownloads = {
     describe: describe,
     detectEnvironment: detectEnvironment,
     build: build,

@@ -1,5 +1,5 @@
-appId: com.wifianalyzer.app
-productName: WiFiAnalyzer
+appId: com.wififusion.app
+productName: WiFiFusion
 # Shown in the macOS About window and Finder's Get Info, and in the Windows file properties.
 copyright: Copyright © 2026 Anmol Kapil (Plexo). Modified version maintained by sashank321.
 afterPack: scripts/check-torrent-package.mjs
@@ -16,7 +16,7 @@ files:
   # Windows (download/sparseFile.ts).
   - '!node_modules/koffi/{src,vendor,doc}/**'
   - '!node_modules/koffi/build/koffi/!(linux_x64|linux_arm64|win32_x64|win32_arm64)/**'
-  # WiFiAnalyzer uses TCP peers only. simple-peer is patched to use browser globals instead of loading
+  # WiFiFusion uses TCP peers only. simple-peer is patched to use browser globals instead of loading
   # the native WebRTC polyfill; don't ship unused host-platform binaries in cross-platform builds.
   - '!node_modules/node-datachannel/**'
   - '!node_modules/webrtc-polyfill/**'
@@ -24,10 +24,10 @@ files:
 asarUnpack:
   - resources/**
 win:
-  # No protocols or fileAssociations: the NSIS installer would register WiFiAnalyzer as *the* handler for
+  # No protocols or fileAssociations: the NSIS installer would register WiFiFusion as *the* handler for
   # magnet links and .torrent files, taking them from a torrent client the user already has.
-  # A .torrent can still be opened with WiFiAnalyzer through "Open with".
-  executableName: wifianalyzer
+  # A .torrent can still be opened with WiFiFusion through "Open with".
+  executableName: wififusion
   target:
     - target: nsis
       arch: [x64, arm64]
@@ -53,15 +53,15 @@ mac:
       arch: [x64, arm64]
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    - NSDownloadsFolderUsageDescription: WiFiAnalyzer saves downloaded files to your Downloads folder.
-    # Magnet links, .torrent and .nzb files can be opened with WiFiAnalyzer, as one choice among others:
+    - NSDownloadsFolderUsageDescription: WiFiFusion saves downloaded files to your Downloads folder.
+    # Magnet links, .torrent and .nzb files can be opened with WiFiFusion, as one choice among others:
     # it's never made the default over a client the user already has (LSHandlerRank).
-    # wifianalyzer:// is WiFiAnalyzer's own scheme, so registering it takes nothing from another app.
+    # wififusion:// is WiFiFusion's own scheme, so registering it takes nothing from another app.
     - CFBundleURLTypes:
         - CFBundleURLName: Magnet link
           CFBundleURLSchemes: [magnet]
-        - CFBundleURLName: WiFiAnalyzer
-          CFBundleURLSchemes: [wifianalyzer]
+        - CFBundleURLName: WiFiFusion
+          CFBundleURLSchemes: [wififusion]
       CFBundleDocumentTypes:
         - CFBundleTypeName: Torrent
           CFBundleTypeRole: Viewer
@@ -86,7 +86,7 @@ linux:
     - target: rpm
       arch: [x64, arm64]
     # Plain archive for distros without FUSE or a native package (AUR packagers, NixOS, etc.):
-    # extract and run ./wifianalyzer. Doesn't update itself, like the .deb and .rpm.
+    # extract and run ./wififusion. Doesn't update itself, like the .deb and .rpm.
     - target: tar.gz
       arch: [x64, arm64]
   # Names the .tar.gz, which has no options of its own. Without it the x64 archive would carry no
@@ -101,7 +101,7 @@ linux:
       x-scheme-handler/magnet,
       application/x-bittorrent,
       application/x-nzb,
-      x-scheme-handler/wifianalyzer
+      x-scheme-handler/wififusion
     ]
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}

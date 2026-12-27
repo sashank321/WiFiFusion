@@ -43,9 +43,9 @@ async function findLanAddress(): Promise<string> {
 }
 
 /** Tests launch the built app (out/), so build it first — a stale build tests stale code.
- * WIFIANALYZER_E2E_SKIP_BUILD=1 skips it when the build is known to be fresh (e.g. a CI step). */
+ * WIFIFUSION_E2E_SKIP_BUILD=1 skips it when the build is known to be fresh (e.g. a CI step). */
 export default async function globalSetup(): Promise<void> {
-  process.env.WIFIANALYZER_E2E_LAN ??= await findLanAddress()
-  if (process.env.WIFIANALYZER_E2E_SKIP_BUILD === '1') return
+  process.env.WIFIFUSION_E2E_LAN ??= await findLanAddress()
+  if (process.env.WIFIFUSION_E2E_SKIP_BUILD === '1') return
   execSync('npm run build:app', { stdio: 'inherit' })
 }

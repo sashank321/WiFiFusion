@@ -4,16 +4,16 @@ import { isProbe } from './origin'
 test.use({
   // Clear the fixture's accelerated timings and small blocks to use the engine defaults.
   appEnv: {
-    WIFIANALYZER_E2E_BLOCK_BYTES: '',
-    WIFIANALYZER_E2E_HEDGE_MS: '',
-    WIFIANALYZER_E2E_STALL_MS: '',
-    WIFIANALYZER_E2E_RETRY_BASE_MS: '',
-    WIFIANALYZER_E2E_SERVER_BUSY_MS: ''
+    WIFIFUSION_E2E_BLOCK_BYTES: '',
+    WIFIFUSION_E2E_HEDGE_MS: '',
+    WIFIFUSION_E2E_STALL_MS: '',
+    WIFIFUSION_E2E_RETRY_BASE_MS: '',
+    WIFIFUSION_E2E_SERVER_BUSY_MS: ''
   }
 })
 
 test('a second adapter that accepts connections but sends no data cannot hold up the last ranges', async ({
-  wifianalyzer,
+  wififusion,
   serve
 }) => {
   test.skip(!LAN_ADDRESS, 'requires two routable local source addresses')
@@ -22,11 +22,11 @@ test('a second adapter that accepts connections but sends no data cannot hold up
   origin.setRule(({ from, range }) =>
     from === LAN_ADDRESS && !isProbe(range) ? 'stallHeaders' : 'ok'
   )
-  await wifianalyzer.start(origin.url(), origin.sha256, {
+  await wififusion.start(origin.url(), origin.sha256, {
     networks: ['a', 'b'],
     connections: 'auto'
   })
-  const file = await wifianalyzer.waitForHttpStatus('completed')
+  const file = await wififusion.waitForHttpStatus('completed')
   expect(origin.chunkRequests().some((request) => request.from === LAN_ADDRESS)).toBe(true)
   expect(file.networks.find((path) => path.id === 'a')?.bytesDownloaded).toBe(12 * mib)
   expect(file.completedAt).toBeDefined()
@@ -41,11 +41,11 @@ const profiles = [
   [128, 16, 4]
 ]
 // This comparison writes three full copies of the 758 MiB benchmark, so run it on demand.
-if (process.env.WIFIANALYZER_E2E_LARGE === '1') profiles.push([758, 16, 8])
+if (process.env.WIFIFUSION_E2E_LARGE === '1') profiles.push([758, 16, 8])
 
 for (const [sizeMiB, rateA, rateB] of profiles) {
   test(`${sizeMiB} MiB on ${rateA} + ${rateB} MiB/s is carried whole by both paths, at least 15 percent faster off CI`, async ({
-    wifianalyzer,
+    wififusion,
     serve
   }, testInfo) => {
     const slowestMs = Math.ceil((sizeMiB / Math.min(rateA, rateB)) * 1000)
@@ -66,16 +66,16 @@ for (const [sizeMiB, rateA, rateB] of profiles) {
       const networks = modes[slot]
       const firstRequest = origin.log.length
       const started = Date.now()
-      const id = await wifianalyzer.start(origin.url(), expectedSha, {
+      const id = await wififusion.start(origin.url(), expectedSha, {
         networks,
         connections: 'auto'
       })
       await expect
-        .poll(async () => (await wifianalyzer.api.listHistory()).some((file) => file.id === id), {
+        .poll(async () => (await wififusion.api.listHistory()).some((file) => file.id === id), {
           timeout: Math.max(60_000, slowestMs * 2)
         })
         .toBe(true)
-      const file = (await wifianalyzer.api.listHistory()).find((file) => file.id === id)!
+      const file = (await wififusion.api.listHistory()).find((file) => file.id === id)!
       const sentByAddress = new Map<string, number>()
       for (const request of origin.chunkRequests()) {
         if (request.n <= firstRequest || !request.bytesSent) continue

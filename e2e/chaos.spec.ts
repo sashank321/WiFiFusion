@@ -7,7 +7,7 @@ import {
   expect,
   LAN_ADDRESS,
   makeDirs,
-  WiFiAnalyzerApp,
+  WiFiFusionApp,
   test
 } from './fixtures'
 import { isProbe, Origin, type Fault } from './origin'
@@ -17,13 +17,13 @@ import { isProbe, Origin, type Fault } from './origin'
 // throttled server. The property: whatever the sequence, once the faults stop and the download
 // is resumed it completes with the exact bytes, and every event along the way obeyed the
 // invariants. When a sequence fails, fast-check shrinks it to the shortest one that still
-// fails and prints its seed; rerun that exact case with WIFIANALYZER_CHAOS_SEED=<seed>.
+// fails and prints its seed; rerun that exact case with WIFIFUSION_CHAOS_SEED=<seed>.
 //
-// WIFIANALYZER_CHAOS_RUNS sets how many sequences to try (default 5; nightly runs more).
+// WIFIFUSION_CHAOS_RUNS sets how many sequences to try (default 5; nightly runs more).
 
-const RUNS = Number(process.env.WIFIANALYZER_CHAOS_RUNS ?? 5)
-const SEED = process.env.WIFIANALYZER_CHAOS_SEED
-  ? Number(process.env.WIFIANALYZER_CHAOS_SEED)
+const RUNS = Number(process.env.WIFIFUSION_CHAOS_RUNS ?? 5)
+const SEED = process.env.WIFIFUSION_CHAOS_SEED
+  ? Number(process.env.WIFIFUSION_CHAOS_SEED)
   : undefined
 const SIZE = 48 * BLOCK
 
@@ -33,7 +33,7 @@ interface Model {
 }
 
 interface Real {
-  app: WiFiAnalyzerApp
+  app: WiFiFusionApp
   origin: Origin
   id: string
   /** Faults still to hand out, one per chunk request. */
@@ -152,9 +152,9 @@ test('any sequence of pauses, crashes and faults still ends in the exact file @c
           bytesPerSecond: 512 * 1024
         }).start()
         // Kept automatic across the relaunches a crash or a quit brings.
-        const app = new WiFiAnalyzerApp(
+        const app = new WiFiFusionApp(
           dirs,
-          connections === 'auto' ? { WIFIANALYZER_E2E_STREAMS: '' } : {}
+          connections === 'auto' ? { WIFIFUSION_E2E_STREAMS: '' } : {}
         )
         const real: Real = { app, origin, id: '', faults: [] }
         origin.setRule(({ range }) => (range && !isProbe(range) ? real.faults.shift() : undefined))

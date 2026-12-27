@@ -67,7 +67,7 @@ function NetworkListNotice({
   return (
     <span className="flex flex-wrap items-center gap-2 text-[12.5px] leading-snug text-[var(--text-secondary)]">
       {status === 'error'
-        ? `WiFiAnalyzer couldn’t list this computer’s networks.${detail ? ` ${detail}` : ''}`
+        ? `WiFiFusion couldn’t list this computer’s networks.${detail ? ` ${detail}` : ''}`
         : 'No networks connected. Join a Wi-Fi network, plug in Ethernet, or connect your phone using USB tethering.'}
       <Button type="button" variant="secondary" size="xs" onClick={onScan}>
         Scan again
@@ -155,7 +155,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
   // managers have long assumed. Anything else on the clipboard is left alone.
   useEffect(() => {
     if (useAppStore.getState().draftUrl) return
-    void window.wifianalyzer
+    void window.wififusion
       .readClipboardText()
       .then((text) => {
         const link = acceptedLink(text)
@@ -196,7 +196,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
     // answer is no longer wanted then.
     let stale = false
     setProbe({ status: 'probing' })
-    const stopListening = window.wifianalyzer.onMagnetCheckStatus((status) => {
+    const stopListening = window.wififusion.onMagnetCheckStatus((status) => {
       if (stale || status.link !== trimmed) return
       setProbe((now) =>
         now.status === 'probing' ? { status: 'probing', noPeersYet: status.noPeersYet } : now
@@ -204,7 +204,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
     })
     const timer = setTimeout(async () => {
       try {
-        const result = await window.wifianalyzer.probeUrl(trimmed)
+        const result = await window.wififusion.probeUrl(trimmed)
         if (stale) return
         setProbe({ status: 'ready', result })
       } catch (error) {
@@ -228,7 +228,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
   const wantsServer = nzb !== null && server === undefined
   useEffect(() => {
     if (!wantsServer) return
-    void window.wifianalyzer
+    void window.wififusion
       .usenetServer()
       .then(setServer)
       .catch(() => setServer(null))
@@ -324,7 +324,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
   }
 
   const handleBrowse = async (): Promise<void> => {
-    const chosen = await window.wifianalyzer.chooseDestinationFolder(destinationDir)
+    const chosen = await window.wififusion.chooseDestinationFolder(destinationDir)
     if (chosen) {
       if (defaultDestinationDir) {
         setOneOffDestinationDir(chosen)
@@ -336,7 +336,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
 
   // A .torrent or .nzb file goes in the link field as its path; the probe reads it from there.
   const handleOpenFile = async (): Promise<void> => {
-    const path = await window.wifianalyzer.chooseDownloadFile()
+    const path = await window.wififusion.chooseDownloadFile()
     if (path) setUrl(path)
   }
 
@@ -347,7 +347,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
     setStarting(true)
     setStartError(null)
     try {
-      await window.wifianalyzer.resumeFromLink(link.id, resumes.id)
+      await window.wififusion.resumeFromLink(link.id, resumes.id)
       useAppStore.setState({ view: { name: 'download', id: resumes.id } })
       finishLink(link.id, true)
     } catch (error) {
@@ -374,7 +374,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
         etag: probe.result.etag,
         lastModified: probe.result.lastModified
       }
-      const id = await window.wifianalyzer.startDownload(
+      const id = await window.wififusion.startDownload(
         probe.result.kind === 'torrent'
           ? {
               ...common,

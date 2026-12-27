@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 if not exist "out\main\index.js" goto setup
 if not exist "node_modules\electron\dist\electron.exe" goto setup
-start "WiFiAnalyzer" "node_modules\electron\dist\electron.exe" "."
+start "WiFiFusion" "node_modules\electron\dist\electron.exe" "."
 exit /b
 
 :setup

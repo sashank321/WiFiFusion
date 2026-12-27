@@ -30,7 +30,7 @@ interface Env {
   os: string
   arch: 'arm64' | 'x64' | null
 }
-const D = createRequire(__filename)('../docs/downloads.js').WiFiAnalyzerDownloads as {
+const D = createRequire(__filename)('../docs/downloads.js').WiFiFusionDownloads as {
   describe: (name: string) => Omit<Asset, 'file' | 'url' | 'recommended'> | null
   detectEnvironment: (
     nav: { userAgent: string; platform: string; maxTouchPoints?: number },
@@ -43,21 +43,21 @@ const D = createRequire(__filename)('../docs/downloads.js').WiFiAnalyzerDownload
 // What a release actually contains (rc.7's file names), plus what electron-builder leaves lying
 // around in dist/ that must never be offered.
 const SHIPPED = [
-  'wifianalyzer-1.0.0-rc.7-arm64.AppImage',
-  'wifianalyzer-1.0.0-rc.7-arm64.dmg',
-  'wifianalyzer-1.0.0-rc.7-setup.exe',
-  'wifianalyzer-1.0.0-rc.7-x64.dmg',
-  'wifianalyzer-1.0.0-rc.7-x86_64.AppImage',
-  'wifianalyzer_1.0.0-rc.7_amd64.deb',
-  'wifianalyzer_1.0.0-rc.7_arm64.deb'
+  'wififusion-1.0.0-rc.7-arm64.AppImage',
+  'wififusion-1.0.0-rc.7-arm64.dmg',
+  'wififusion-1.0.0-rc.7-setup.exe',
+  'wififusion-1.0.0-rc.7-x64.dmg',
+  'wififusion-1.0.0-rc.7-x86_64.AppImage',
+  'wififusion_1.0.0-rc.7_amd64.deb',
+  'wififusion_1.0.0-rc.7_arm64.deb'
 ]
 const NOISE = [
   'latest.yml',
   'latest-mac.yml',
-  'wifianalyzer-1.0.0-rc.7-arm64.dmg.blockmap',
-  'wifianalyzer-1.0.0-rc.7-setup.exe.blockmap',
-  'wifianalyzer_1.0.0-rc.7_amd64.snap',
-  'WiFiAnalyzer-1.0.0-rc.4-arm64-mac.zip'
+  'wififusion-1.0.0-rc.7-arm64.dmg.blockmap',
+  'wififusion-1.0.0-rc.7-setup.exe.blockmap',
+  'wififusion_1.0.0-rc.7_amd64.snap',
+  'WiFiFusion-1.0.0-rc.4-arm64-mac.zip'
 ]
 const BASE = 'https://github.com/sashank321/WiFiFusion/releases/download/v1.0.0-rc.7/'
 const release = (names: string[] = [...SHIPPED, ...NOISE]): unknown => ({
@@ -123,13 +123,13 @@ const BROWSERS = {
 
 test.describe('what each file is', () => {
   const expected: Record<string, [string, string, string]> = {
-    'wifianalyzer-1.0.0-rc.7-arm64.dmg': ['mac', 'arm64', 'Apple silicon'],
-    'wifianalyzer-1.0.0-rc.7-x64.dmg': ['mac', 'x64', 'Intel'],
-    'wifianalyzer-1.0.0-rc.7-setup.exe': ['win', 'any', 'Windows 10 and 11'],
-    'wifianalyzer-1.0.0-rc.7-x86_64.AppImage': ['linux', 'x64', 'AppImage · x86_64'],
-    'wifianalyzer-1.0.0-rc.7-arm64.AppImage': ['linux', 'arm64', 'AppImage · ARM64'],
-    'wifianalyzer_1.0.0-rc.7_amd64.deb': ['linux', 'x64', 'Debian / Ubuntu · x86_64'],
-    'wifianalyzer_1.0.0-rc.7_arm64.deb': ['linux', 'arm64', 'Debian / Ubuntu · ARM64']
+    'wififusion-1.0.0-rc.7-arm64.dmg': ['mac', 'arm64', 'Apple silicon'],
+    'wififusion-1.0.0-rc.7-x64.dmg': ['mac', 'x64', 'Intel'],
+    'wififusion-1.0.0-rc.7-setup.exe': ['win', 'any', 'Windows 10 and 11'],
+    'wififusion-1.0.0-rc.7-x86_64.AppImage': ['linux', 'x64', 'AppImage · x86_64'],
+    'wififusion-1.0.0-rc.7-arm64.AppImage': ['linux', 'arm64', 'AppImage · ARM64'],
+    'wififusion_1.0.0-rc.7_amd64.deb': ['linux', 'x64', 'Debian / Ubuntu · x86_64'],
+    'wififusion_1.0.0-rc.7_arm64.deb': ['linux', 'arm64', 'Debian / Ubuntu · ARM64']
   }
 
   for (const [file, [os, arch, title]] of Object.entries(expected)) {
@@ -143,11 +143,11 @@ test.describe('what each file is', () => {
   })
 
   test('a Windows installer with an architecture in its name is described as that one', () => {
-    expect(D.describe('wifianalyzer-2.0.0-x64-setup.exe')).toMatchObject({
+    expect(D.describe('wififusion-2.0.0-x64-setup.exe')).toMatchObject({
       arch: 'x64',
       title: 'Windows · x64'
     })
-    expect(D.describe('wifianalyzer-2.0.0-arm64-setup.exe')).toMatchObject({ arch: 'arm64' })
+    expect(D.describe('wififusion-2.0.0-arm64-setup.exe')).toMatchObject({ arch: 'arm64' })
   })
 })
 
@@ -191,17 +191,17 @@ test.describe('which download is offered', () => {
   const offered = (env: Env): string | undefined => D.build(release(), env).primary?.asset.file
 
   test('the right build for every system we can identify', () => {
-    expect(offered({ os: 'win', arch: null })).toBe('wifianalyzer-1.0.0-rc.7-setup.exe')
-    expect(offered({ os: 'mac', arch: 'arm64' })).toBe('wifianalyzer-1.0.0-rc.7-arm64.dmg')
-    expect(offered({ os: 'mac', arch: 'x64' })).toBe('wifianalyzer-1.0.0-rc.7-x64.dmg')
-    expect(offered({ os: 'linux', arch: 'x64' })).toBe('wifianalyzer-1.0.0-rc.7-x86_64.AppImage')
-    expect(offered({ os: 'linux', arch: 'arm64' })).toBe('wifianalyzer-1.0.0-rc.7-arm64.AppImage')
+    expect(offered({ os: 'win', arch: null })).toBe('wififusion-1.0.0-rc.7-setup.exe')
+    expect(offered({ os: 'mac', arch: 'arm64' })).toBe('wififusion-1.0.0-rc.7-arm64.dmg')
+    expect(offered({ os: 'mac', arch: 'x64' })).toBe('wififusion-1.0.0-rc.7-x64.dmg')
+    expect(offered({ os: 'linux', arch: 'x64' })).toBe('wififusion-1.0.0-rc.7-x86_64.AppImage')
+    expect(offered({ os: 'linux', arch: 'arm64' })).toBe('wififusion-1.0.0-rc.7-arm64.AppImage')
   })
 
   test('an undecided Mac gets Apple silicon, with the Intel build one click away and a hint', () => {
     const model = D.build(release(), { os: 'mac', arch: null })
     expect(model.primary?.asset.arch).toBe('arm64')
-    expect(model.alternates.map((a) => a.asset.file)).toEqual(['wifianalyzer-1.0.0-rc.7-x64.dmg'])
+    expect(model.alternates.map((a) => a.asset.file)).toEqual(['wififusion-1.0.0-rc.7-x64.dmg'])
     expect(model.hint).toMatch(/About This Mac/)
   })
 
@@ -215,11 +215,11 @@ test.describe('which download is offered', () => {
 
   test('Linux offers the .deb beside the AppImage, of the same architecture', () => {
     const arm = D.build(release(), { os: 'linux', arch: 'arm64' })
-    expect(arm.alternates.map((a) => a.asset.file)).toEqual(['wifianalyzer_1.0.0-rc.7_arm64.deb'])
+    expect(arm.alternates.map((a) => a.asset.file)).toEqual(['wififusion_1.0.0-rc.7_arm64.deb'])
     const unknown = D.build(release(), { os: 'linux', arch: null })
     expect(unknown.alternates.map((a) => a.asset.file)).toEqual([
-      'wifianalyzer_1.0.0-rc.7_amd64.deb',
-      'wifianalyzer-1.0.0-rc.7-arm64.AppImage'
+      'wififusion_1.0.0-rc.7_amd64.deb',
+      'wififusion-1.0.0-rc.7-arm64.AppImage'
     ])
   })
 
@@ -231,7 +231,7 @@ test.describe('which download is offered', () => {
   })
 
   test('a release missing a platform leaves it out, and a Windows-only visitor still gets the installer', () => {
-    const windowsOnly = release(['wifianalyzer-1.0.0-rc.7-setup.exe'])
+    const windowsOnly = release(['wififusion-1.0.0-rc.7-setup.exe'])
     expect(D.build(windowsOnly, { os: 'win', arch: null }).primary?.asset.os).toBe('win')
     expect(D.build(windowsOnly, { os: 'mac', arch: null }).primary).toBeNull()
     expect(D.build(windowsOnly, { os: 'mac', arch: null }).groups.map((g) => g.os)).toEqual(['win'])
@@ -246,10 +246,10 @@ test.describe('which download is offered', () => {
       'Linux:4'
     ])
     expect(model.groups[2].rows.map((r) => r.file)).toEqual([
-      'wifianalyzer-1.0.0-rc.7-x86_64.AppImage',
-      'wifianalyzer_1.0.0-rc.7_amd64.deb',
-      'wifianalyzer-1.0.0-rc.7-arm64.AppImage',
-      'wifianalyzer_1.0.0-rc.7_arm64.deb'
+      'wififusion-1.0.0-rc.7-x86_64.AppImage',
+      'wififusion_1.0.0-rc.7_amd64.deb',
+      'wififusion-1.0.0-rc.7-arm64.AppImage',
+      'wififusion_1.0.0-rc.7_arm64.deb'
     ])
     expect(model.groups.flatMap((g) => g.rows).filter((r) => r.recommended)).toHaveLength(1)
     const guessed = D.build(release(), { os: 'mac', arch: null })
@@ -418,8 +418,8 @@ test.describe('the download page', () => {
 
   test('release content and URLs cannot inject executable markup', async () => {
     const hostile = release([
-      'wifianalyzer-<img src=x onerror=document.title=1>-x64.dmg',
-      'wifianalyzer-1.0.0-setup.exe'
+      'wififusion-<img src=x onerror=document.title=1>-x64.dmg',
+      'wififusion-1.0.0-setup.exe'
     ]) as { tag_name: string; assets: { browser_download_url: string }[] }
     hostile.tag_name = '<img src=x onerror=document.title=1>'
     hostile.assets.push({ browser_download_url: 'javascript:alert(1)' })
@@ -428,7 +428,7 @@ test.describe('the download page', () => {
       await expect(page.locator('#release-meta')).toContainText('<img src=x onerror=')
       await expect(page.locator('#downloads img')).toHaveCount(0)
       await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0)
-      await expect(page).toHaveTitle(/WiFiAnalyzer/)
+      await expect(page).toHaveTitle(/WiFiFusion/)
     } finally {
       await close()
     }

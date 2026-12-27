@@ -28,16 +28,16 @@ const startRequests = (origin: Origin): number =>
   origin.log.filter((entry) => entry.path === '/start').length
 
 test('a signed URL that expires mid-download is refreshed from the link it came from', async ({
-  wifianalyzer,
+  wififusion,
   serve
 }) => {
   const origin = await serve({ size: SIZE, bytesPerSecond: 512 * 1024 })
   const link = signedLink(origin)
-  await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 2 })
-  await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
+  await wififusion.start(origin.url('/start'), origin.sha256, { connections: 2 })
+  await wififusion.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
   link.expire()
 
-  const done = await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)
+  const done = await wififusion.waitForHttpStatus(['completed', 'error'], 60_000)
   expect(done.status).toBe('completed')
   expect(done.url).toBe(origin.url('/files/test.bin?sig=2'))
   expect(done.requestedUrl).toBe(origin.url('/start'))
@@ -46,52 +46,52 @@ test('a signed URL that expires mid-download is refreshed from the link it came 
 })
 
 test('a signed URL that expired while paused is refreshed on resume', async ({
-  wifianalyzer,
+  wififusion,
   serve
 }) => {
   const origin = await serve({ size: SIZE, bytesPerSecond: 512 * 1024 })
   const link = signedLink(origin)
-  const id = await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 2 })
-  await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
-  await wifianalyzer.api.pauseDownload(id)
-  await wifianalyzer.waitForStatus('paused')
+  const id = await wififusion.start(origin.url('/start'), origin.sha256, { connections: 2 })
+  await wififusion.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
+  await wififusion.api.pauseDownload(id)
+  await wififusion.waitForStatus('paused')
   link.expire() // paused for longer than the signature lasts
-  await wifianalyzer.api.resumeDownload(id)
+  await wififusion.api.resumeDownload(id)
 
-  const done = await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)
+  const done = await wififusion.waitForHttpStatus(['completed', 'error'], 60_000)
   expect(done.status).toBe('completed')
   expect(done.url).toBe(origin.url('/files/test.bin?sig=2'))
   expect(startRequests(origin)).toBe(2)
 })
 
-test('the link it came from is kept across a relaunch', async ({ wifianalyzer, serve }) => {
+test('the link it came from is kept across a relaunch', async ({ wififusion, serve }) => {
   const origin = await serve({ size: SIZE, bytesPerSecond: 512 * 1024 })
   const link = signedLink(origin)
-  const id = await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 2 })
-  await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
-  await wifianalyzer.quit()
+  const id = await wififusion.start(origin.url('/start'), origin.sha256, { connections: 2 })
+  await wififusion.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
+  await wififusion.quit()
   link.expire()
-  await wifianalyzer.launch()
+  await wififusion.launch()
 
-  expect((await wifianalyzer.currentHttp())?.status).toBe('paused')
-  await wifianalyzer.api.resumeDownload(id)
-  expect((await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)).status).toBe(
+  expect((await wififusion.currentHttp())?.status).toBe('paused')
+  await wififusion.api.resumeDownload(id)
+  expect((await wififusion.waitForHttpStatus(['completed', 'error'], 60_000)).status).toBe(
     'completed'
   )
   expect(startRequests(origin)).toBe(2)
 })
 
 test('a link that no longer works itself still fails the download, asked once', async ({
-  wifianalyzer,
+  wififusion,
   serve
 }) => {
   const origin = await serve({ size: SIZE, bytesPerSecond: 512 * 1024 })
   const link = signedLink(origin, true)
-  await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 2 })
-  await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
+  await wififusion.start(origin.url('/start'), origin.sha256, { connections: 2 })
+  await wififusion.waitUntil((state) => state.bytesDownloaded > 4 * BLOCK, 20_000)
   link.expire()
 
-  const failed = await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)
+  const failed = await wififusion.waitForHttpStatus(['completed', 'error'], 60_000)
   expect(failed.status).toBe('error')
   expect(describeError(failed.error)).toBe(
     'This link no longer works. Paste a new link to continue.'
@@ -108,11 +108,11 @@ test.describe('a signed URL that expires while the last block is split', () => {
   const SPLIT_SIZE = 5 * MIB
   const LAST = 4 * MIB
   test.use({
-    appEnv: { WIFIANALYZER_E2E_BLOCK_BYTES: String(MIB), WIFIANALYZER_E2E_SILENT_MS: '1000' }
+    appEnv: { WIFIFUSION_E2E_BLOCK_BYTES: String(MIB), WIFIFUSION_E2E_SILENT_MS: '1000' }
   })
 
   test('the split part is fetched from the fresh URL, and nothing twice', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: SPLIT_SIZE, bytesPerSecond: 128 * 1024 })
@@ -124,9 +124,9 @@ test.describe('a signed URL that expires while the last block is split', () => {
       if (refused === null && range && range.start > LAST) refused = range.start
       return refused === null ? 'ok' : { status: 403 }
     })
-    await wifianalyzer.start(origin.url('/start'), origin.sha256, { connections: 4 })
+    await wififusion.start(origin.url('/start'), origin.sha256, { connections: 4 })
 
-    const done = await wifianalyzer.waitForHttpStatus(['completed', 'error'], 60_000)
+    const done = await wififusion.waitForHttpStatus(['completed', 'error'], 60_000)
     expect(refused, 'a split was refused').not.toBeNull()
     expect(done.status).toBe('completed')
     expect(done.url).toBe(origin.url('/files/test.bin?sig=2'))

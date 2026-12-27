@@ -4,11 +4,11 @@ import { connect, type AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import type { NetworkPreferences, ProxyConfig } from '../src/shared/types'
 import type { Locator } from '@playwright/test'
-import { BLOCK, expect, test, type WiFiAnalyzerApp } from './fixtures'
+import { BLOCK, expect, test, type WiFiFusionApp } from './fixtures'
 
 // A network's proxy password (main/settings.ts) is sealed with the keychain in app-settings.json,
 // as the news server's is, and never sent to the window. Without a keychain (a Linux runner with
-// no keyring) a password typed is kept only until WiFiAnalyzer quits.
+// no keyring) a password typed is kept only until WiFiFusion quits.
 
 const USERNAME = 'reader'
 const SECRET = 'proxy-secret-4f1c'
@@ -55,20 +55,20 @@ async function authProxy(): Promise<{
 }
 
 /** Whether this session can seal a password: the same check main makes. */
-function canSeal(wifianalyzer: WiFiAnalyzerApp): Promise<boolean> {
-  return wifianalyzer.electronApp.evaluate(
+function canSeal(wififusion: WiFiFusionApp): Promise<boolean> {
+  return wififusion.electronApp.evaluate(
     ({ safeStorage }) =>
       safeStorage.isEncryptionAvailable() &&
       !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
   )
 }
 
-const settingsFile = (wifianalyzer: WiFiAnalyzerApp): string =>
-  join(wifianalyzer.dirs.userData, 'app-settings.json')
+const settingsFile = (wififusion: WiFiFusionApp): string =>
+  join(wififusion.dirs.userData, 'app-settings.json')
 
 /** The network preferences the window was given at launch. */
-function windowPreferences(wifianalyzer: WiFiAnalyzerApp): Promise<NetworkPreferences> {
-  return wifianalyzer.page.evaluate(() => window.wifianalyzer.initialState.networkPreferences)
+function windowPreferences(wififusion: WiFiFusionApp): Promise<NetworkPreferences> {
+  return wififusion.page.evaluate(() => window.wififusion.initialState.networkPreferences)
 }
 
 const proxyAt = (port: number): ProxyConfig => ({
@@ -81,43 +81,43 @@ const proxyAt = (port: number): ProxyConfig => ({
 
 test.describe('proxy passwords', () => {
   test('are saved sealed, sign in through the proxy, and are kept on relaunch', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 8 * BLOCK })
     const proxy = await authProxy()
     try {
-      const sealing = await canSeal(wifianalyzer)
-      await wifianalyzer.api.updateSettings({
+      const sealing = await canSeal(wififusion)
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { proxy: { ...proxyAt(proxy.port), password: SECRET } } }
       })
-      expect(await readFile(settingsFile(wifianalyzer), 'utf-8')).not.toContain(SECRET)
+      expect(await readFile(settingsFile(wififusion), 'utf-8')).not.toContain(SECRET)
 
-      await wifianalyzer.start(origin.url(), origin.sha256)
-      await wifianalyzer.waitForHttpStatus('completed', 30_000)
+      await wififusion.start(origin.url(), origin.sha256)
+      await wififusion.waitForHttpStatus('completed', 30_000)
       expect(proxy.accepted()).toBeGreaterThan(0)
       expect(proxy.refused()).toBe(0)
 
       // As the window sends it when another field changes: no password, which keeps the saved one.
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { customName: 'Office', proxy: proxyAt(proxy.port) } }
       })
-      expect(await readFile(settingsFile(wifianalyzer), 'utf-8')).not.toContain(SECRET)
+      expect(await readFile(settingsFile(wififusion), 'utf-8')).not.toContain(SECRET)
 
-      await wifianalyzer.relaunch()
-      const shown = (await windowPreferences(wifianalyzer)).a
+      await wififusion.relaunch()
+      const shown = (await windowPreferences(wififusion)).a
       expect(shown.customName).toBe('Office')
       expect(shown.proxy?.password).toBeUndefined()
       if (!sealing) {
-        // No keychain: it was kept only until WiFiAnalyzer quit.
+        // No keychain: it was kept only until WiFiFusion quit.
         expect(shown.proxy?.hasPassword).toBeUndefined()
         return
       }
       expect(shown.proxy?.hasPassword).toBe(true)
 
       const acceptedBefore = proxy.accepted()
-      await wifianalyzer.start(origin.url(), origin.sha256, { fileName: 'again.bin' })
-      await wifianalyzer.waitForHttpStatus('completed', 30_000)
+      await wififusion.start(origin.url(), origin.sha256, { fileName: 'again.bin' })
+      await wififusion.waitForHttpStatus('completed', 30_000)
       expect(proxy.accepted()).toBeGreaterThan(acceptedBefore)
       expect(proxy.refused()).toBe(0)
     } finally {
@@ -126,22 +126,22 @@ test.describe('proxy passwords', () => {
   })
 
   test('saved in the clear by an older version, one is sealed at launch and still signs in', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 8 * BLOCK })
     const proxy = await authProxy()
     try {
-      await wifianalyzer.quit()
+      await wififusion.quit()
       await writeFile(
-        settingsFile(wifianalyzer),
+        settingsFile(wififusion),
         JSON.stringify({
           networkPreferences: { a: { proxy: { ...proxyAt(proxy.port), password: SECRET } } }
         })
       )
-      await wifianalyzer.launch()
-      const saved = await readFile(settingsFile(wifianalyzer), 'utf-8')
-      if (await canSeal(wifianalyzer)) {
+      await wififusion.launch()
+      const saved = await readFile(settingsFile(wififusion), 'utf-8')
+      if (await canSeal(wififusion)) {
         expect(saved).not.toContain(SECRET)
         expect(JSON.parse(saved).networkPreferences.a.proxy.sealedPassword).toEqual(
           expect.any(String)
@@ -150,12 +150,12 @@ test.describe('proxy passwords', () => {
         // Nothing to seal it with: kept as it was rather than lost.
         expect(JSON.parse(saved).networkPreferences.a.proxy.password).toBe(SECRET)
       }
-      const shown = (await windowPreferences(wifianalyzer)).a.proxy
+      const shown = (await windowPreferences(wififusion)).a.proxy
       expect(shown?.password).toBeUndefined()
       expect(shown?.hasPassword).toBe(true)
 
-      await wifianalyzer.start(origin.url(), origin.sha256)
-      await wifianalyzer.waitForHttpStatus('completed', 30_000)
+      await wififusion.start(origin.url(), origin.sha256)
+      await wififusion.waitForHttpStatus('completed', 30_000)
       expect(proxy.accepted()).toBeGreaterThan(0)
       expect(proxy.refused()).toBe(0)
     } finally {
@@ -164,40 +164,40 @@ test.describe('proxy passwords', () => {
   })
 
   test('a saved password goes only to the proxy and username it was saved for', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     const origin = await serve({ size: 8 * BLOCK })
     const first = await authProxy()
     const other = await authProxy()
     try {
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { proxy: { ...proxyAt(first.port), password: SECRET } } }
       })
       // Pointed at another proxy with the password left empty, as the form sends it: dropped.
-      await wifianalyzer.api.updateSettings({
+      await wififusion.api.updateSettings({
         networkPreferences: { a: { proxy: proxyAt(other.port) } }
       })
-      const saved = JSON.parse(await readFile(settingsFile(wifianalyzer), 'utf-8'))
+      const saved = JSON.parse(await readFile(settingsFile(wififusion), 'utf-8'))
       expect(saved.networkPreferences.a.proxy).toMatchObject({ port: other.port })
       expect(saved.networkPreferences.a.proxy.password).toBeUndefined()
       expect(saved.networkPreferences.a.proxy.sealedPassword).toBeUndefined()
 
       // Turned away for want of a password, it keeps retrying: seen once is enough.
-      const id = await wifianalyzer.start(origin.url(), origin.sha256)
+      const id = await wififusion.start(origin.url(), origin.sha256)
       await expect.poll(() => other.refused(), { timeout: 15_000 }).toBeGreaterThan(0)
-      await wifianalyzer.api.pauseDownload(id)
+      await wififusion.api.pauseDownload(id)
       expect(other.accepted()).toBe(0)
       expect(first.accepted()).toBe(0)
 
       // The same address written with or without IPv6 brackets is the same proxy.
-      if (await canSeal(wifianalyzer)) {
+      if (await canSeal(wififusion)) {
         const at = (host: string): ProxyConfig => ({ ...proxyAt(first.port), host })
-        await wifianalyzer.api.updateSettings({
+        await wififusion.api.updateSettings({
           networkPreferences: { a: { proxy: { ...at('::1'), password: SECRET } } }
         })
-        await wifianalyzer.api.updateSettings({ networkPreferences: { a: { proxy: at('[::1]') } } })
-        const kept = JSON.parse(await readFile(settingsFile(wifianalyzer), 'utf-8'))
+        await wififusion.api.updateSettings({ networkPreferences: { a: { proxy: at('[::1]') } } })
+        const kept = JSON.parse(await readFile(settingsFile(wififusion), 'utf-8'))
         expect(kept.networkPreferences.a.proxy.sealedPassword).toEqual(expect.any(String))
       }
     } finally {
@@ -208,48 +208,45 @@ test.describe('proxy passwords', () => {
 })
 
 test.describe('the network’s proxy form', () => {
-  test.beforeEach(async ({ wifianalyzer }) => {
-    test.skip(
-      !(await canSeal(wifianalyzer)),
-      'needs a keychain to keep the password across a launch'
-    )
-    await wifianalyzer.api.updateSettings({
+  test.beforeEach(async ({ wififusion }) => {
+    test.skip(!(await canSeal(wififusion)), 'needs a keychain to keep the password across a launch')
+    await wififusion.api.updateSettings({
       networkPreferences: { a: { proxy: { ...proxyAt(8080), password: SECRET } } }
     })
-    await wifianalyzer.relaunch()
-    expect(await savedProxy(wifianalyzer)).toMatchObject({ sealedPassword: expect.any(String) })
-    await wifianalyzer.newDownload()
+    await wififusion.relaunch()
+    expect(await savedProxy(wififusion)).toMatchObject({ sealedPassword: expect.any(String) })
+    await wififusion.newDownload()
   })
 
   test('keeps the saved password when another field changes, and Clear removes it', async ({
-    wifianalyzer
+    wififusion
   }) => {
-    const { sealedPassword } = await savedProxy(wifianalyzer)
-    const form = await openProxyForm(wifianalyzer)
+    const { sealedPassword } = await savedProxy(wififusion)
+    const form = await openProxyForm(wififusion)
     const password = form.getByLabel(/^Password/)
     await expect(password).toHaveValue('')
     await expect(password).toHaveAttribute('placeholder', 'Saved')
     await form.getByLabel('Name').fill('Office')
     await form.getByRole('button', { name: 'Done' }).click()
     await expect(form).toBeHidden()
-    await expect.poll(() => savedProxy(wifianalyzer)).toMatchObject({ sealedPassword })
+    await expect.poll(() => savedProxy(wififusion)).toMatchObject({ sealedPassword })
     const preferences = JSON.parse(
-      await readFile(settingsFile(wifianalyzer), 'utf-8')
+      await readFile(settingsFile(wififusion), 'utf-8')
     ).networkPreferences
     expect(preferences.a.customName).toBe('Office')
 
-    await openProxyForm(wifianalyzer)
+    await openProxyForm(wififusion)
     await form.getByRole('button', { name: 'Clear saved password' }).click()
     await expect(form.getByLabel(/^Password/)).not.toHaveAttribute('placeholder', 'Saved')
     await form.getByRole('button', { name: 'Done' }).click()
     await expect(form).toBeHidden()
-    await expect.poll(() => savedProxy(wifianalyzer)).toEqual({ ...proxyAt(8080) })
+    await expect.poll(() => savedProxy(wififusion)).toEqual({ ...proxyAt(8080) })
   })
 
   test('drops the saved password when the host changes and none is typed', async ({
-    wifianalyzer
+    wififusion
   }) => {
-    const form = await openProxyForm(wifianalyzer)
+    const form = await openProxyForm(wififusion)
     await form.getByLabel('Host / IP').fill('proxy.example.test')
     const password = form.getByLabel(/^Password/)
     await expect(password).not.toHaveAttribute('placeholder', 'Saved')
@@ -259,24 +256,24 @@ test.describe('the network’s proxy form', () => {
     await form.getByRole('button', { name: 'Done' }).click()
     await expect(form).toBeHidden()
     await expect
-      .poll(() => savedProxy(wifianalyzer))
+      .poll(() => savedProxy(wififusion))
       .toEqual({ ...proxyAt(8080), host: 'proxy.example.test' })
-    expect(await readFile(settingsFile(wifianalyzer), 'utf-8')).not.toContain(SECRET)
+    expect(await readFile(settingsFile(wififusion), 'utf-8')).not.toContain(SECRET)
   })
 })
 
 /** Network a's proxy as app-settings.json has it. */
-async function savedProxy(wifianalyzer: WiFiAnalyzerApp): Promise<Record<string, unknown>> {
-  return JSON.parse(await readFile(settingsFile(wifianalyzer), 'utf-8')).networkPreferences.a.proxy
+async function savedProxy(wififusion: WiFiFusionApp): Promise<Record<string, unknown>> {
+  return JSON.parse(await readFile(settingsFile(wififusion), 'utf-8')).networkPreferences.a.proxy
 }
 
 /** Opens network a's edit form from New download. */
-async function openProxyForm(wifianalyzer: WiFiAnalyzerApp): Promise<Locator> {
-  await wifianalyzer.page
+async function openProxyForm(wififusion: WiFiFusionApp): Promise<Locator> {
+  await wififusion.page
     .getByRole('button', { name: /^Configure proxy/ })
     .first()
     .click()
-  const form = wifianalyzer.page.getByRole('dialog', { name: /^Edit / })
+  const form = wififusion.page.getByRole('dialog', { name: /^Edit / })
   await expect(form).toBeVisible()
   return form
 }

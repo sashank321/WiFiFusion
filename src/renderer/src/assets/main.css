@@ -108,9 +108,9 @@
   --radius: 8px;
 }
 
-/* Maps shadcn/Base UI's expected semantic tokens onto WiFiAnalyzer's existing palette above, instead of
+/* Maps shadcn/Base UI's expected semantic tokens onto WiFiFusion's existing palette above, instead of
    introducing a second, parallel color system. Tailwind only generates `bg-primary`-style
-   utilities for names declared here, in `@theme` — so this can freely reuse WiFiAnalyzer's own custom
+   utilities for names declared here, in `@theme` — so this can freely reuse WiFiFusion's own custom
    property *values* (e.g. --color-accent) without colliding with their names, since only the
    left-hand names below become Tailwind tokens. */
 @theme inline {
@@ -263,7 +263,7 @@
 
 /* Four whole periods of the combine diagram's "6 8" dashes, so each loop ends exactly where the
    next begins: an offset that isn't a multiple of 14 makes the dashes hitch once a loop. */
-@keyframes wifianalyzer-dash {
+@keyframes wififusion-dash {
   to {
     stroke-dashoffset: -56;
   }
@@ -272,7 +272,7 @@
 /* A network that just joined the download traces its path into the combine node, once, then
    hands over to its dashes. Drawn on a separate path with pathLength 1, so the dash pattern here
    doesn't fight the flowing one. Ends invisible: with reduced motion it simply doesn't show. */
-@keyframes wifianalyzer-draw-in {
+@keyframes wififusion-draw-in {
   from {
     stroke-dashoffset: 1;
     opacity: 1;
@@ -288,7 +288,7 @@
 }
 
 /* The combine node's ring swelling out once as a network joins. Ends invisible, like the above. */
-@keyframes wifianalyzer-pulse {
+@keyframes wififusion-pulse {
   from {
     transform: scale(1);
     opacity: 0.9;
@@ -301,7 +301,7 @@
 
 /* "+12 MB/s" beside the total speed coming in. Ends visible, so with reduced motion it is just
    there; how long it stays is up to the screen, not the animation. */
-@keyframes wifianalyzer-rise-in {
+@keyframes wififusion-rise-in {
   from {
     opacity: 0;
     transform: translateY(3px);
@@ -312,7 +312,7 @@
   }
 }
 
-@keyframes wifianalyzer-glow {
+@keyframes wififusion-glow {
   0%,
   100% {
     opacity: 0.45;
@@ -322,7 +322,7 @@
   }
 }
 
-@keyframes wifianalyzer-popover-in {
+@keyframes wififusion-popover-in {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.97);

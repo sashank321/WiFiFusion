@@ -1,6 +1,6 @@
-# Contributing to WiFiAnalyzer
+# Contributing to WiFiFusion
 
-Thanks for taking a look at WiFiAnalyzer. The working rules, for people and AI agents alike, are in [CLAUDE.md](CLAUDE.md). This page covers setup, tests and releases.
+Thanks for taking a look at WiFiFusion. The working rules, for people and AI agents alike, are in [CLAUDE.md](CLAUDE.md). This page covers setup, tests and releases.
 
 ## Setup
 
@@ -17,8 +17,8 @@ Requires Node.js 22.13+ and npm 9+, on Windows, macOS, or Linux.
 
 Run packaging commands on the corresponding operating system. Packages are written to `dist/`.
 
-- **macOS**: `npm run build:mac` creates Intel and Apple silicon `.dmg` and `.zip` packages. Unpacked apps are in `dist/mac/WiFiAnalyzer.app` and `dist/mac-arm64/WiFiAnalyzer.app`.
-- **Windows**: `npm run build:win` creates one installer for x64 and ARM64. `npm run build:unpack` creates an unpacked app for the current architecture; run `dist/win-unpacked/wifianalyzer.exe`.
+- **macOS**: `npm run build:mac` creates Intel and Apple silicon `.dmg` and `.zip` packages. Unpacked apps are in `dist/mac/WiFiFusion.app` and `dist/mac-arm64/WiFiFusion.app`.
+- **Windows**: `npm run build:win` creates one installer for x64 and ARM64. `npm run build:unpack` creates an unpacked app for the current architecture; run `dist/win-unpacked/wififusion.exe`.
 - **Linux**: `npm run build:linux` creates AppImage, `.deb`, `.rpm` and `.tar.gz` packages for x86_64 and ARM64. RPM packaging requires `rpmbuild`; the release workflow installs it through the `rpm` package.
 
 Local builds are unsigned unless signing credentials are configured.
@@ -35,7 +35,7 @@ For Chrome, enable **Developer mode** at `chrome://extensions`, choose **Load un
 
 For Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `extension/dist/firefox/manifest.json`. Temporary add-ons are removed when Firefox restarts.
 
-Keep WiFiAnalyzer running to test download capture. Rebuild and reload the extension after changing its source.
+Keep WiFiFusion running to test download capture. Rebuild and reload the extension after changing its source.
 
 ## Workflow
 
@@ -86,16 +86,16 @@ On Linux, Electron needs a display even when the test window is hidden. In a hea
 xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" npm run test:e2e:smoke
 ```
 
-`e2e/` drives the real built app through the same `window.wifianalyzer` API the renderer uses, against a local test server that can drop, stall, corrupt or hold any response at an exact byte. Every test also runs automatic checks: a `completed` download must match the source byte for byte, and anything else must leave no file, part files or open handles behind. The app's window stays hidden while tests run.
+`e2e/` drives the real built app through the same `window.wififusion` API the renderer uses, against a local test server that can drop, stall, corrupt or hold any response at an exact byte. Every test also runs automatic checks: a `completed` download must match the source byte for byte, and anything else must leave no file, part files or open handles behind. The app's window stays hidden while tests run.
 
 ```bash
 npm run test:e2e:smoke          # smoke tests run on every PR
 npm run test:e2e                # everything, including @disk and @chaos
-WIFIANALYZER_CHAOS_RUNS=50 npx playwright test e2e/chaos.spec.ts   # more random sequences
-WIFIANALYZER_CHAOS_SEED=<seed> npx playwright test e2e/chaos.spec.ts  # replay a chaos failure
+WIFIFUSION_CHAOS_RUNS=50 npx playwright test e2e/chaos.spec.ts   # more random sequences
+WIFIFUSION_CHAOS_SEED=<seed> npx playwright test e2e/chaos.spec.ts  # replay a chaos failure
 ```
 
-Tests build the app first; set `WIFIANALYZER_E2E_SKIP_BUILD=1` when `out/` is already fresh. Known bugs are written as `test.fail(...)` — when a fix lands, Playwright reports the test as unexpectedly passing, and the marker comes off. Retries are deliberately off: a download test that passes only on a retry has found a race.
+Tests build the app first; set `WIFIFUSION_E2E_SKIP_BUILD=1` when `out/` is already fresh. Known bugs are written as `test.fail(...)` — when a fix lands, Playwright reports the test as unexpectedly passing, and the marker comes off. Retries are deliberately off: a download test that passes only on a retry has found a race.
 
 ## Making changes
 
@@ -108,7 +108,7 @@ Tests build the app first; set `WIFIANALYZER_E2E_SKIP_BUILD=1` when `out/` is al
 
 This project has not published a release yet (as of 26 December 2026). The steps below describe what the release workflow is set up to do.
 
-A release ships WiFiAnalyzer for macOS (Apple silicon and Intel `.dmg`), Windows (one installer for x64 and ARM64) and Linux (AppImage, `.deb`, `.rpm` and `.tar.gz`, x86_64 and ARM64). The download page (`docs/`, made for GitHub Pages, which is not turned on for this repository yet) reads them from the latest GitHub Release and labels each one from its file name (`docs/downloads.js`), so keep the naming in `electron-builder.yml` intact.
+A release ships WiFiFusion for macOS (Apple silicon and Intel `.dmg`), Windows (one installer for x64 and ARM64) and Linux (AppImage, `.deb`, `.rpm` and `.tar.gz`, x86_64 and ARM64). The download page (`docs/`, made for GitHub Pages, which is not turned on for this repository yet) reads them from the latest GitHub Release and labels each one from its file name (`docs/downloads.js`), so keep the naming in `electron-builder.yml` intact.
 
 First bump the version and add its entry at the top of `docs/changelog.js`, in one PR. The entry becomes the release notes, and a tag without one stops before building.
 
@@ -119,7 +119,7 @@ git checkout main && git pull
 git tag v<version> && git push origin v<version>
 ```
 
-The tag runs `.github/workflows/release.yml`: it builds every OS and leaves a draft GitHub Release with the changelog entry and the downloads table. Check the draft and publish it. Publishing is what ships it: it becomes the Latest release, and within a few hours every running WiFiAnalyzer downloads it in the background and offers a restart. Leave rc releases unmarked as pre-release: the app only updates to Latest, which a pre-release never is. Mark one pre-release (a beta after 1.0, say) to keep it from everyone's automatic updates. A build to throw away? Delete the draft and the tag.
+The tag runs `.github/workflows/release.yml`: it builds every OS and leaves a draft GitHub Release with the changelog entry and the downloads table. Check the draft and publish it. Publishing is what ships it: it becomes the Latest release, and within a few hours every running WiFiFusion downloads it in the background and offers a restart. Leave rc releases unmarked as pre-release: the app only updates to Latest, which a pre-release never is. Mark one pre-release (a beta after 1.0, say) to keep it from everyone's automatic updates. A build to throw away? Delete the draft and the tag.
 
 Besides the downloads, a release carries what the app's updater reads (`src/main/updater.ts`): the `latest*.yml` channel files, the macOS `.zip`s and the blockmaps. `scripts/release-notes.mjs --files` lists them; the download page ignores them.
 
@@ -127,11 +127,11 @@ macOS only installs signed updates. The release workflow signs and notarizes the
 
 ### Sentry for desktop releases
 
-Use one Electron project for all platforms and processes. The release workflow reads the public `SENTRY_DSN` at build time. Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for that same project to upload hidden source maps. The build injects matching Debug IDs into each JavaScript bundle and map. Uploads use the release `wifianalyzer@<package version>`. The packager excludes the maps. The upload token is available only to the upload step.
+Use one Electron project for all platforms and processes. The release workflow reads the public `SENTRY_DSN` at build time. Set `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` for that same project to upload hidden source maps. The build injects matching Debug IDs into each JavaScript bundle and map. Uploads use the release `wififusion@<package version>`. The packager excludes the maps. The upload token is available only to the upload step.
 
-The main process owns the destination, consent check and outgoing envelope allowlist in `src/main/reporting.ts`. The renderer uses the Electron SDK’s global handlers and its sandbox-compatible preload bridge. Electron SDK 8.4.0 defaults to a disk queue of 30 envelopes for 30 days with startup replay. Its transport exposes send/flush and its store exposes push/unshift/shift, without a live purge or replay cancellation operation. WiFiAnalyzer uses the SDK’s direct `makeElectronTransport` instead. Failed sends leave no offline backlog. Turning reporting off drops subsequent events and removes the empty local run marker. An interrupted run can include a force quit or power loss.
+The main process owns the destination, consent check and outgoing envelope allowlist in `src/main/reporting.ts`. The renderer uses the Electron SDK’s global handlers and its sandbox-compatible preload bridge. Electron SDK 8.4.0 defaults to a disk queue of 30 envelopes for 30 days with startup replay. Its transport exposes send/flush and its store exposes push/unshift/shift, without a live purge or replay cancellation operation. WiFiFusion uses the SDK’s direct `makeElectronTransport` instead. Failed sends leave no offline backlog. Turning reporting off drops subsequent events and removes the empty local run marker. An interrupted run can include a force quit or power loss.
 
-`npx playwright test e2e/reporting.spec.ts` exercises the real SDK against an ephemeral loopback sink. An unpackaged test build accepts a port in `WIFIANALYZER_E2E_SENTRY_PORT`. Packaged builds use the compiled DSN. `DO_NOT_TRACK=1` takes precedence in both.
+`npx playwright test e2e/reporting.spec.ts` exercises the real SDK against an ephemeral loopback sink. An unpackaged test build accepts a port in `WIFIFUSION_E2E_SENTRY_PORT`. Packaged builds use the compiled DSN. `DO_NOT_TRACK=1` takes precedence in both.
 
 In Sentry, create a saved issue view for new and regressed production errors, filtered by `level:[error,fatal]`, and alert on new or regressed issues in that view. A second view for `level:warning` can group routine failures by the `cause` tag. Compare counts by release, operation and OS. These are event counts from consenting installations.
 

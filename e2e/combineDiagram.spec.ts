@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { BLOCK, expect, LAN_ADDRESS, test, type WiFiAnalyzerApp } from './fixtures'
+import { BLOCK, expect, LAN_ADDRESS, test, type WiFiFusionApp } from './fixtures'
 
 // The downloading screen's combine diagram, through the real UI: each network's path drawn by
 // its share of the total, and the moment a network joins or drops out marked beside the total
@@ -8,8 +8,8 @@ import { BLOCK, expect, LAN_ADDRESS, test, type WiFiAnalyzerApp } from './fixtur
 const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** A network's path into the combine node. */
-const pathOf = (wifianalyzer: WiFiAnalyzerApp, id: string): Locator =>
-  wifianalyzer.page.locator(`svg path[data-network="${id}"]`)
+const pathOf = (wififusion: WiFiFusionApp, id: string): Locator =>
+  wififusion.page.locator(`svg path[data-network="${id}"]`)
 
 const shareOf = async (path: Locator): Promise<number> =>
   Number(await path.getAttribute('data-share'))
@@ -18,24 +18,24 @@ test.describe('combine diagram @smoke', () => {
   test.skip(!LAN_ADDRESS, 'needs a LAN address to act as the second network')
 
   test('paths show each network’s share; a network switched on is marked once, and still once off', async ({
-    wifianalyzer,
+    wififusion,
     serve
   }) => {
     // Long enough to outlast a join, a drop and their few seconds each: about 1 MB/s over both.
     const origin = await serve({ size: 384 * BLOCK, bytesPerSecond: 256 * 1024 })
-    const id = await wifianalyzer.start(origin.url(), origin.sha256, {
+    const id = await wififusion.start(origin.url(), origin.sha256, {
       networks: ['a'],
       connections: 2
     })
-    await wifianalyzer.waitUntil((state) => state.bytesDownloaded > 0)
-    const page = wifianalyzer.page
+    await wififusion.waitUntil((state) => state.bytesDownloaded > 0)
+    const page = wififusion.page
     await page.getByRole('button', { name: 'Open test.bin', exact: true }).click()
 
     // Alone, a carries all of it: its path at the top step. b is listed, switched off, and so
     // not in the diagram at all.
-    await expect(pathOf(wifianalyzer, 'a')).toHaveAttribute('data-flow-step', '4')
-    await expect(pathOf(wifianalyzer, 'a')).toHaveAttribute('data-share', '100')
-    await expect(pathOf(wifianalyzer, 'b')).toHaveCount(0)
+    await expect(pathOf(wififusion, 'a')).toHaveAttribute('data-flow-step', '4')
+    await expect(pathOf(wififusion, 'a')).toHaveAttribute('data-share', '100')
+    await expect(pathOf(wififusion, 'b')).toHaveCount(0)
 
     // Every "+…" or "−…" that turns up from here, however briefly: whether it shows once can't be
     // told from polling for it.
@@ -61,7 +61,7 @@ test.describe('combine diagram @smoke', () => {
     // to count as carrying it, with room for a busy machine): b switched on now joins it.
     await settle(4500)
     expect(await seen(), 'nothing marked while a carried it alone').toEqual([])
-    await wifianalyzer.api.setDownloadNetwork(id, 'b', true)
+    await wififusion.api.setDownloadNetwork(id, 'b', true)
 
     const change = page.getByTestId('speed-change')
     await expect(change).toHaveText(/joined: \+\d[\d.]* (KB\/s|MB\/s|Kbps|Mbps)$/, {
@@ -69,12 +69,12 @@ test.describe('combine diagram @smoke', () => {
     })
     await expect(page.getByTestId('combine-draw-in')).toHaveCount(1)
     // Both carry part of it now, and their parts make up the whole.
-    await expect(pathOf(wifianalyzer, 'b')).toHaveAttribute('data-flow-step', /^[1-4]$/)
+    await expect(pathOf(wififusion, 'b')).toHaveAttribute('data-flow-step', /^[1-4]$/)
     await expect
       .poll(async () => {
         const [a, b] = [
-          await shareOf(pathOf(wifianalyzer, 'a')),
-          await shareOf(pathOf(wifianalyzer, 'b'))
+          await shareOf(pathOf(wififusion, 'a')),
+          await shareOf(pathOf(wififusion, 'b'))
         ]
         return a > 0 && b > 0 && Math.abs(a + b - 100) <= 1
       })
@@ -87,17 +87,15 @@ test.describe('combine diagram @smoke', () => {
     expect((await seen())[0]).toMatch(/\+/)
 
     // Switched off, b's path stops moving and the total says what it took away.
-    await wifianalyzer.api.setDownloadNetwork(id, 'b', false)
-    await expect(pathOf(wifianalyzer, 'b')).toHaveAttribute('data-flow-step', '0')
+    await wififusion.api.setDownloadNetwork(id, 'b', false)
+    await expect(pathOf(wififusion, 'b')).toHaveAttribute('data-flow-step', '0')
     await expect
-      .poll(() =>
-        pathOf(wifianalyzer, 'b').evaluate((path) => getComputedStyle(path).animationName)
-      )
+      .poll(() => pathOf(wififusion, 'b').evaluate((path) => getComputedStyle(path).animationName))
       .toBe('none')
     await expect(change).toHaveText(/dropped out: −\d[\d.]* (KB\/s|MB\/s|Kbps|Mbps)$/, {
       timeout: 8000
     })
     expect(await seen()).toHaveLength(2)
-    await expect(pathOf(wifianalyzer, 'a')).toHaveAttribute('data-flow-step', '4')
+    await expect(pathOf(wififusion, 'a')).toHaveAttribute('data-flow-step', '4')
   })
 })

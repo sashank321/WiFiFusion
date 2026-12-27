@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>WiFiAnalyzer</title>
+    <title>WiFiFusion</title>
     <link rel="stylesheet" href="ui.css" />
     <style>
       body {
@@ -60,24 +60,24 @@
   <body>
     <header>
       <img src="icons/icon-32.png" alt="" />
-      <strong>WiFiAnalyzer</strong>
+      <strong>WiFiFusion</strong>
       <div id="status" role="status">
         <span class="dot" id="status-dot"></span><span id="status-text">…</span>
       </div>
     </header>
 
     <div class="notice" id="access" hidden>
-      WiFiAnalyzer needs access to websites to send your sign-in with each download.
+      WiFiFusion needs access to websites to send your sign-in with each download.
       <button type="button" class="primary" id="grant">Allow access</button>
     </div>
 
     <div id="closed" hidden>
-      <div class="title">WiFiAnalyzer isn’t open</div>
+      <div class="title">WiFiFusion isn’t open</div>
       <div class="muted">Downloads stay in the browser until it is.</div>
       <div style="display: flex; align-items: center; gap: 12px">
-        <button type="button" id="open-wifianalyzer">Open WiFiAnalyzer</button>
+        <button type="button" id="open-wififusion">Open WiFiFusion</button>
         <a href="https://github.com/sashank321/WiFiFusion" target="_blank" rel="noreferrer"
-          >Get WiFiAnalyzer</a
+          >Get WiFiFusion</a
         >
       </div>
     </div>
@@ -99,7 +99,7 @@
     </label>
 
     <footer>
-      <span>Right-click any link › Download with WiFiAnalyzer</span>
+      <span>Right-click any link › Download with WiFiFusion</span>
       <button type="button" class="ghost" id="options">Options</button>
     </footer>
     <script src="popup.js"></script>

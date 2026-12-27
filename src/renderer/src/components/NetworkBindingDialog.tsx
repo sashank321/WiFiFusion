@@ -17,7 +17,7 @@ export function NetworkBindingDialog(): React.JSX.Element {
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
-    window.wifianalyzer.deviceBindingSupported().then(setSupported, () => {})
+    window.wififusion.deviceBindingSupported().then(setSupported, () => {})
   }, [])
 
   return (
@@ -31,9 +31,9 @@ export function NetworkBindingDialog(): React.JSX.Element {
         <AlertDialogHeader>
           <AlertDialogTitle>Only your default network can be used</AlertDialogTitle>
           <AlertDialogDescription>
-            WiFiAnalyzer couldn&apos;t bind connections to individual networks. Downloads will use
+            WiFiFusion couldn&apos;t bind connections to individual networks. Downloads will use
             your system&apos;s routing instead, so the other networks may not add speed.
-            {window.wifianalyzer.platform === 'linux' &&
+            {window.wififusion.platform === 'linux' &&
               ' On Linux, this requires kernel 5.7 or newer.'}
           </AlertDialogDescription>
         </AlertDialogHeader>

@@ -16,29 +16,29 @@ await writeFile(join(profile, 'app-settings.json'), JSON.stringify({ destination
 const app = await _electron.launch({
     args: [root],
     cwd: root,
-    env: { ...process.env, WIFIANALYZER_USER_DATA: profile }
+    env: { ...process.env, WIFIFUSION_USER_DATA: profile }
 })
 try {
     const page = await app.firstWindow()
     const sample = page.getByRole('button', { name: /Try sample/ })
     await sample.waitFor()
     assert.equal(await page.getByRole('dialog').count(), 0)
-    const adapters = await page.evaluate(() => window.wifianalyzer.listInterfaces())
+    const adapters = await page.evaluate(() => window.wififusion.listInterfaces())
     console.log(
         dir,
         adapters.map(({ id, kind, hasGateway }) => ({ id, kind, hasGateway }))
     )
-    assert(await page.evaluate(() => window.wifianalyzer.deviceBindingSupported()))
+    assert(await page.evaluate(() => window.wififusion.deviceBindingSupported()))
     const start = Date.now()
     await sample.click()
     let file
     while (Date.now() - start < 120_000) {
         const alert = await page.locator('[role=alert]').allTextContents()
         if (alert.length) throw new Error(alert.join(' '))
-        const running = await page.evaluate(() => window.wifianalyzer.listDownloads())
+        const running = await page.evaluate(() => window.wififusion.listDownloads())
         const failed = running.find(({ state }) => state.status === 'error')
         if (failed) throw new Error(failed.state.error)
-        ;[file] = await page.evaluate(() => window.wifianalyzer.listHistory())
+        ;[file] = await page.evaluate(() => window.wififusion.listHistory())
         if (file) break
         await delay(200)
     }

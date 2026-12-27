@@ -18,7 +18,7 @@ async function enableRendererReporting(): Promise<void> {
 }
 
 async function start(): Promise<void> {
-  if (window.wifianalyzer.initialState.reportingAvailability === 'configured') {
+  if (window.wififusion.initialState.reportingAvailability === 'configured') {
     // No renderer client until the first consent. Main checks again at the transport boundary.
     if (useAppStore.getState().v1ErrorReporting) await enableRendererReporting()
     else {

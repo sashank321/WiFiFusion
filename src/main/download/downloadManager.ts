@@ -387,8 +387,8 @@ function isCurrentManifest(value: unknown, id: string): value is PersistedDownlo
 
 /**
  * Where a saved download that can't be restored kept its partial data beside its destination:
- * only what is unmistakably WiFiAnalyzer's, so that a damaged manifest can never point it at a real file.
- * - A `<name>.wifianalyzer` staging file, or a torrent's `<name>.wifianalyzer/` staging folder.
+ * only what is unmistakably WiFiFusion's, so that a damaged manifest can never point it at a real file.
+ * - A `<name>.wififusion` staging file, or a torrent's `<name>.wififusion/` staging folder.
  * - rc.1–rc.9 (manifest version 2) claimed the final name itself as an empty file, until the
  *   download's parts were joined into it: taken while it is still empty and the download
  *   unfinished, never once it holds anything.
@@ -402,8 +402,8 @@ async function partialLeftovers(persisted: unknown): Promise<string[]> {
   const leftovers: string[] = []
   const partial = manifest?.partialPath
   if (typeof partial === 'string' && isAbsolute(partial)) {
-    if (partial.endsWith('.wifianalyzer')) leftovers.push(partial)
-    else if (dirname(partial).endsWith('.wifianalyzer')) leftovers.push(dirname(partial))
+    if (partial.endsWith('.wififusion')) leftovers.push(partial)
+    else if (dirname(partial).endsWith('.wififusion')) leftovers.push(dirname(partial))
   }
   const placeholder = manifest?.state?.destinationPath
   if (
@@ -572,7 +572,7 @@ export class DownloadManager {
     this.scheduleTimer = setTimeout(
       () => {
         void this.refreshSchedule()
-          .catch((error) => console.error('[wifianalyzer] schedule', error))
+          .catch((error) => console.error('[wififusion] schedule', error))
           .finally(() => this.armScheduleTimer())
       },
       boundary ? Math.max(1, Math.min(1000, boundary - now)) : 1000
@@ -1161,7 +1161,7 @@ export class DownloadManager {
   /**
    * Clears a saved download that can't be restored, rather than keep it forever: its folder here
    * (manifest, a saved .torrent, an old version's parts/ folder), and its partial data beside the
-   * destination when that is unmistakably WiFiAnalyzer's (see partialLeftovers).
+   * destination when that is unmistakably WiFiFusion's (see partialLeftovers).
    */
   private async discardUnrestorable(id: string, persisted: unknown): Promise<void> {
     for (const path of await partialLeftovers(persisted)) {
@@ -1301,7 +1301,7 @@ export class DownloadManager {
       runtime = this.newTelegramRuntime(
         state,
         requestPayload,
-        new DownloadFile(`${destinationPath}.wifianalyzer`),
+        new DownloadFile(`${destinationPath}.wififusion`),
         blocks
       )
     } else if (requestPayload.kind === 'nzb') {
@@ -1369,7 +1369,7 @@ export class DownloadManager {
       runtime = this.newHttpRuntime(
         state,
         requestPayload,
-        new DownloadFile(`${destinationPath}.wifianalyzer`),
+        new DownloadFile(`${destinationPath}.wififusion`),
         blocks
       )
     }
@@ -1589,7 +1589,7 @@ export class DownloadManager {
         },
         (error: unknown) => {
           // The link turned away stays, and fails the download as it would have.
-          console.warn('[wifianalyzer] link refresh', error)
+          console.warn('[wififusion] link refresh', error)
           return false
         }
       )
@@ -1632,9 +1632,7 @@ export class DownloadManager {
         )
       }
       if (verdict === 'unknown') {
-        throw new Error(
-          'WiFiAnalyzer couldn’t check that link against what’s downloaded. Try again.'
-        )
+        throw new Error('WiFiFusion couldn’t check that link against what’s downloaded. Try again.')
       }
     }
     if (!current()) throw new Error('The download changed while its new link was checked.')
@@ -1941,7 +1939,7 @@ export class DownloadManager {
     for (const runtime of this.runtimes.values()) {
       if (runtime.kind !== 'nzb') continue
       void this.pause(runtime.state.id, true).catch((error) =>
-        console.error('[wifianalyzer] Usenet switched off', error)
+        console.error('[wififusion] Usenet switched off', error)
       )
     }
   }
@@ -1951,7 +1949,7 @@ export class DownloadManager {
    * crawling connection) spans the sleep. All of it starts over. */
   systemResumed(): void {
     void this.refreshSchedule().catch((error) =>
-      console.error('[wifianalyzer] schedule after wake', error)
+      console.error('[wififusion] schedule after wake', error)
     )
     const now = Date.now()
     for (const runtime of this.runtimes.values()) {
@@ -2227,7 +2225,7 @@ export class DownloadManager {
     this.historyChanged()
   }
 
-  /** Shows a download's file in its folder (while it's downloading, its `.wifianalyzer` staging file):
+  /** Shows a download's file in its folder (while it's downloading, its `.wififusion` staging file):
    * by the download's own path, never one the window
    * names, and only once it's checked to be there — the window's view of that can be old (the
    * file moved or deleted since). When it isn't, the window is told to look again, and the
@@ -2236,7 +2234,7 @@ export class DownloadManager {
     const runtime = this.runtimes.get(id)
     const download = runtime?.state ?? (await findInHistory(id))
     // Until it's published, what's on disk is its staging file (an HTTP download's
-    // `<name>.wifianalyzer`), not the path it will end up at.
+    // `<name>.wififusion`), not the path it will end up at.
     const unfinished = runtime && runtime.state.status !== 'completed'
     for (const path of [unfinished ? runtime.file.path : undefined, download?.destinationPath]) {
       if (path && (await pathExists(path).catch(() => false))) {
@@ -2267,7 +2265,7 @@ export class DownloadManager {
     await Promise.all(
       [...this.runtimes.values()].map(async (runtime) => {
         if (runtime.kind === 'nzb' && runtime.postProcessing) {
-          // The tool goes with WiFiAnalyzer; what it was doing runs again on Resume (see restore).
+          // The tool goes with WiFiFusion; what it was doing runs again on Resume (see restore).
           runtime.postProcessing.abort()
           await runtime.runPromise
           await this.persistNow(runtime)
@@ -2578,7 +2576,7 @@ export class DownloadManager {
     if (state.status !== 'downloading' || runtime.stop.signal.aborted) return
     if (!this.scheduleAllowsDownloads()) {
       void this.pause(state.id, true).catch((error) =>
-        console.error('[wifianalyzer] schedule cutoff', error)
+        console.error('[wififusion] schedule cutoff', error)
       )
       return
     }

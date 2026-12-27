@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BLOCK, expect, test, treeSha, type WiFiAnalyzerApp } from './fixtures'
+import { BLOCK, expect, test, treeSha, type WiFiFusionApp } from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
 /** Hold the actual history save, rather than relying on a quick click landing in its window. */
-async function holdHistoryWrite(wifianalyzer: WiFiAnalyzerApp): Promise<void> {
-  await wifianalyzer.evaluateMain(() => {
+async function holdHistoryWrite(wififusion: WiFiFusionApp): Promise<void> {
+  await wififusion.evaluateMain(() => {
     const fs = process.getBuiltinModule('node:fs/promises')
     const { basename } = process.getBuiltinModule('node:path')
     const original = fs.rename
@@ -30,24 +30,24 @@ async function holdHistoryWrite(wifianalyzer: WiFiAnalyzerApp): Promise<void> {
   }, null)
 }
 
-async function releaseHistoryWrite(wifianalyzer: WiFiAnalyzerApp): Promise<void> {
-  await wifianalyzer.evaluateMain(() => {
+async function releaseHistoryWrite(wififusion: WiFiFusionApp): Promise<void> {
+  await wififusion.evaluateMain(() => {
     const globals = globalThis as Record<string, unknown>
     if (typeof globals.__releaseHistory === 'function') globals.__releaseHistory()
   }, null)
 }
 
-async function waitForHistoryWrite(wifianalyzer: WiFiAnalyzerApp): Promise<void> {
+async function waitForHistoryWrite(wififusion: WiFiFusionApp): Promise<void> {
   await expect
     .poll(() =>
-      wifianalyzer.evaluateMain(() => (globalThis as Record<string, unknown>).__historyHeld, null)
+      wififusion.evaluateMain(() => (globalThis as Record<string, unknown>).__historyHeld, null)
     )
     .toBe(true)
 }
 
-async function stubTrash(wifianalyzer: WiFiAnalyzerApp, destination: string): Promise<void> {
+async function stubTrash(wififusion: WiFiFusionApp, destination: string): Promise<void> {
   await mkdir(destination)
-  await wifianalyzer.evaluateMain(({ shell }, dest) => {
+  await wififusion.evaluateMain(({ shell }, dest) => {
     shell.trashItem = async (path: string): Promise<void> => {
       const { rename } = process.getBuiltinModule('node:fs/promises')
       const { basename, join } = process.getBuiltinModule('node:path')
@@ -59,49 +59,49 @@ async function stubTrash(wifianalyzer: WiFiAnalyzerApp, destination: string): Pr
 test.describe('removal during completion @smoke', () => {
   for (const action of ['remove', 'clear', 'trash'] as const) {
     test(`${action} waits for the pending history save and stays removed after restart`, async ({
-      wifianalyzer,
+      wififusion,
       serve,
       dirs
     }) => {
       const trash = join(dirs.dest, 'test-trash')
-      if (action === 'trash') await stubTrash(wifianalyzer, trash)
-      await holdHistoryWrite(wifianalyzer)
+      if (action === 'trash') await stubTrash(wififusion, trash)
+      await holdHistoryWrite(wififusion)
       try {
         const origin = await serve({ size: BLOCK })
-        const id = await wifianalyzer.start(origin.url(), origin.sha256)
-        await waitForHistoryWrite(wifianalyzer)
-        const completed = (await wifianalyzer.api.listDownloads()).find(
+        const id = await wififusion.start(origin.url(), origin.sha256)
+        await waitForHistoryWrite(wififusion)
+        const completed = (await wififusion.api.listDownloads()).find(
           (entry) => entry.state.id === id
         )!.state
         expect(completed.status).toBe('completed')
 
         const removing =
           action === 'clear'
-            ? wifianalyzer.api.clearHistory()
-            : wifianalyzer.api.removeDownload(id, { trashFile: action === 'trash' })
+            ? wififusion.api.clearHistory()
+            : wififusion.api.removeDownload(id, { trashFile: action === 'trash' })
         // Sent after removal on the same renderer IPC connection: removal has reached main.
-        await wifianalyzer.api.listDownloads()
-        await releaseHistoryWrite(wifianalyzer)
+        await wififusion.api.listDownloads()
+        await releaseHistoryWrite(wififusion)
         await removing
 
         expect(
-          (await wifianalyzer.api.listHistory()).find((entry) => entry.id === id)
+          (await wififusion.api.listHistory()).find((entry) => entry.id === id)
         ).toBeUndefined()
         expect(
-          (await wifianalyzer.api.listDownloads()).find((entry) => entry.state.id === id)
+          (await wififusion.api.listDownloads()).find((entry) => entry.state.id === id)
         ).toBeUndefined()
         expect(existsSync(completed.destinationPath)).toBe(action !== 'trash')
         if (action === 'trash') expect(existsSync(join(trash, completed.fileName))).toBe(true)
-        await wifianalyzer.relaunch()
-        expect(await wifianalyzer.all()).toEqual([])
+        await wififusion.relaunch()
+        expect(await wififusion.all()).toEqual([])
       } finally {
-        if (wifianalyzer.alive) await releaseHistoryWrite(wifianalyzer).catch(() => {})
+        if (wififusion.alive) await releaseHistoryWrite(wififusion).catch(() => {})
       }
     })
   }
 
   test('trashing a just-finished torrent waits for its owned-file history record', async ({
-    wifianalyzer,
+    wififusion,
     dirs
   }) => {
     const swarm = await new Swarm().start()
@@ -112,20 +112,20 @@ test.describe('removal during completion @smoke', () => {
       ]
       const torrent = await swarm.seed(files, { folder: 'Finished', pieceLength: 16 * 1024 })
       const trash = join(dirs.dest, 'test-trash')
-      await stubTrash(wifianalyzer, trash)
-      await holdHistoryWrite(wifianalyzer)
-      const id = await wifianalyzer.start(
+      await stubTrash(wififusion, trash)
+      await holdHistoryWrite(wififusion)
+      const id = await wififusion.start(
         await torrentFileOnDisk(torrent),
         treeSha(files.map((data) => ({ path: (data as { name?: string }).name!, data })))
       )
-      await waitForHistoryWrite(wifianalyzer)
-      const completed = (await wifianalyzer.api.listDownloads()).find(
+      await waitForHistoryWrite(wififusion)
+      const completed = (await wififusion.api.listDownloads()).find(
         (entry) => entry.state.id === id
       )!.state
       await writeFile(join(completed.destinationPath, 'personal.txt'), 'keep me')
-      const removing = wifianalyzer.api.removeDownload(id, { trashFile: true })
-      await wifianalyzer.api.listDownloads()
-      await releaseHistoryWrite(wifianalyzer)
+      const removing = wififusion.api.removeDownload(id, { trashFile: true })
+      await wififusion.api.listDownloads()
+      await releaseHistoryWrite(wififusion)
       await removing
 
       expect(await readFile(join(completed.destinationPath, 'personal.txt'), 'utf8')).toBe(
@@ -135,16 +135,16 @@ test.describe('removal during completion @smoke', () => {
         expect(existsSync(join(completed.destinationPath, name))).toBe(false)
         expect(existsSync(join(trash, name))).toBe(true)
       }
-      expect(await wifianalyzer.all()).toEqual([])
+      expect(await wififusion.all()).toEqual([])
     } finally {
-      if (wifianalyzer.alive) await releaseHistoryWrite(wifianalyzer).catch(() => {})
+      if (wififusion.alive) await releaseHistoryWrite(wififusion).catch(() => {})
       await swarm.stop()
     }
   })
 })
 
 test('failed torrent cancellation stays visible across restart and can be retried @smoke', async ({
-  wifianalyzer,
+  wififusion,
   dirs
 }) => {
   const swarm = await new Swarm().start()
@@ -158,28 +158,28 @@ test('failed torrent cancellation stays visible across restart and can be retrie
       pieceLength: 16 * 1024,
       uploadLimit: 64 * 1024
     })
-    const id = await wifianalyzer.start(
+    const id = await wififusion.start(
       await torrentFileOnDisk(torrent),
       treeSha(files.map((data) => ({ path: (data as { name?: string }).name!, data })))
     )
-    await wifianalyzer.api.pauseDownload(id)
-    const paused = await wifianalyzer.waitForTorrentStatus('paused')
+    await wififusion.api.pauseDownload(id)
+    const paused = await wififusion.waitForTorrentStatus('paused')
     await writeFile(join(paused.destinationPath, 'personal.txt'), 'keep me')
     const original = paused.destinationPath + '.original'
     await rename(paused.destinationPath, original)
     await symlink(original, paused.destinationPath, 'junction')
 
-    await expect(wifianalyzer.api.removeDownload(id)).rejects.toThrow(/folder is now a link/)
-    const failed = await wifianalyzer.waitForTorrentStatus('error')
+    await expect(wififusion.api.removeDownload(id)).rejects.toThrow(/folder is now a link/)
+    const failed = await wififusion.waitForTorrentStatus('error')
     expect(failed.error).toMatch(/folder is now a link/)
     expect(failed.resumable).toBe(false)
-    const row = wifianalyzer.page.getByRole('button', {
+    const row = wififusion.page.getByRole('button', {
       name: `Open ${paused.fileName}`,
       exact: true
     })
     await expect(row).toBeVisible()
     expect(
-      wifianalyzer.sessions
+      wififusion.sessions
         .flat()
         .filter((state) => state.id === id)
         .some((state) => state.status === 'cancelled')
@@ -187,15 +187,15 @@ test('failed torrent cancellation stays visible across restart and can be retrie
     const manifest = join(dirs.userData, 'downloads', id, 'manifest.json')
     expect(JSON.parse(await readFile(manifest, 'utf8')).state.status).toBe('error')
 
-    await wifianalyzer.relaunch()
+    await wififusion.relaunch()
     await expect(
-      wifianalyzer.page.getByRole('button', { name: `Open ${paused.fileName}`, exact: true })
+      wififusion.page.getByRole('button', { name: `Open ${paused.fileName}`, exact: true })
     ).toBeVisible()
-    expect((await wifianalyzer.waitForTorrentStatus('error')).error).toMatch(/folder is now a link/)
+    expect((await wififusion.waitForTorrentStatus('error')).error).toMatch(/folder is now a link/)
     await unlink(paused.destinationPath)
     await rename(original, paused.destinationPath)
-    await wifianalyzer.api.removeDownload(id)
-    expect(await wifianalyzer.all()).toEqual([])
+    await wififusion.api.removeDownload(id)
+    expect(await wififusion.all()).toEqual([])
     expect(existsSync(manifest)).toBe(false)
     expect(await readFile(join(paused.destinationPath, 'personal.txt'), 'utf8')).toBe('keep me')
     for (const name of ['a.bin', 'b.bin'])
@@ -206,17 +206,17 @@ test('failed torrent cancellation stays visible across restart and can be retrie
 })
 
 test('cleanup failure keeps an active HTTP download visible and blocks resume during cancellation @smoke', async ({
-  wifianalyzer,
+  wififusion,
   serve,
   dirs
 }) => {
   const origin = await serve({ size: 24 * BLOCK })
   const reached = origin.hold(7 * BLOCK)
-  const id = await wifianalyzer.start(origin.url(), origin.sha256)
+  const id = await wififusion.start(origin.url(), origin.sha256)
   await reached
-  const state = (await wifianalyzer.currentHttp())!
-  const staging = `${state.destinationPath}.wifianalyzer`
-  await wifianalyzer.evaluateMain((_electron, path) => {
+  const state = (await wififusion.currentHttp())!
+  const staging = `${state.destinationPath}.wififusion`
+  await wififusion.evaluateMain((_electron, path) => {
     const fs = process.getBuiltinModule('node:fs/promises')
     const original = fs.rm
     const globals = globalThis as Record<string, unknown>
@@ -240,36 +240,36 @@ test('cleanup failure keeps an active HTTP download visible and blocks resume du
     }
   }, staging)
   try {
-    const removing = wifianalyzer.api.removeDownload(id).then(
+    const removing = wififusion.api.removeDownload(id).then(
       () => null,
       (error: Error) => error.message
     )
     await expect
       .poll(() =>
-        wifianalyzer.evaluateMain(() => (globalThis as Record<string, unknown>).__discardHeld, null)
+        wififusion.evaluateMain(() => (globalThis as Record<string, unknown>).__discardHeld, null)
       )
       .toBe(true)
-    const alsoRemoving = wifianalyzer.api.removeDownload(id).then(
+    const alsoRemoving = wififusion.api.removeDownload(id).then(
       () => null,
       (error: Error) => error.message
     )
-    await wifianalyzer.api.resumeDownload(id)
+    await wififusion.api.resumeDownload(id)
     expect(
-      (await wifianalyzer.api.listDownloads()).find((entry) => entry.state.id === id)?.state.status
+      (await wififusion.api.listDownloads()).find((entry) => entry.state.id === id)?.state.status
     ).toBe('paused')
     await expect(
-      wifianalyzer.page.getByRole('button', { name: `Open ${state.fileName}`, exact: true })
+      wififusion.page.getByRole('button', { name: `Open ${state.fileName}`, exact: true })
     ).toBeVisible()
-    await wifianalyzer.evaluateMain(() => {
+    await wififusion.evaluateMain(() => {
       ;((globalThis as Record<string, unknown>).__releaseDiscard as () => void)()
     }, null)
     expect(await removing).toMatch(/Permission denied/)
     expect(await alsoRemoving).toMatch(/Permission denied/)
-    const failed = await wifianalyzer.waitForHttpStatus('error')
+    const failed = await wififusion.waitForHttpStatus('error')
     expect(failed.resumable).toBe(false)
     expect(existsSync(staging)).toBe(true)
     expect(
-      wifianalyzer.sessions
+      wififusion.sessions
         .flat()
         .filter((entry) => entry.id === id)
         .some((entry) => entry.status === 'cancelled')
@@ -278,12 +278,12 @@ test('cleanup failure keeps an active HTTP download visible and blocks resume du
       JSON.parse(await readFile(join(dirs.userData, 'downloads', id, 'manifest.json'), 'utf8'))
         .state.status
     ).toBe('error')
-    await wifianalyzer.api.removeDownload(id)
+    await wififusion.api.removeDownload(id)
     expect(existsSync(staging)).toBe(false)
-    expect(await wifianalyzer.all()).toEqual([])
+    expect(await wififusion.all()).toEqual([])
   } finally {
-    if (wifianalyzer.alive)
-      await wifianalyzer
+    if (wififusion.alive)
+      await wififusion
         .evaluateMain(() => {
           ;((globalThis as Record<string, unknown>).__releaseDiscard as () => void)()
         }, null)

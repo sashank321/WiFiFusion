@@ -63,8 +63,8 @@ for (const job of schedule) {
             cwd: root,
             env: {
                 ...process.env,
-                WIFIANALYZER_E2E_HIDE_WINDOW: '1',
-                WIFIANALYZER_USER_DATA: profile
+                WIFIFUSION_E2E_HIDE_WINDOW: '1',
+                WIFIFUSION_USER_DATA: profile
             }
         })
         const samples = []
@@ -72,8 +72,8 @@ for (const job of schedule) {
             const page = await app.firstWindow()
             const field = page.getByRole('textbox', { name: 'File URL' })
             await field.waitFor()
-            assert(await page.evaluate(() => window.wifianalyzer.deviceBindingSupported()))
-            const interfaces = await page.evaluate(() => window.wifianalyzer.listInterfaces())
+            assert(await page.evaluate(() => window.wififusion.deviceBindingSupported()))
+            const interfaces = await page.evaluate(() => window.wififusion.listInterfaces())
             const kinds = mode === 'wifi-and-usb' ? ['wifi', 'usb'] : [mode]
             const selected = kinds.map((kind) => {
                 const eligible = interfaces.filter((i) => i.kind === kind && i.hasGateway)
@@ -88,7 +88,7 @@ for (const job of schedule) {
                 interfaces.map(({ id }) => [id, { off: !selected.includes(id) }])
             )
             await page.evaluate(
-                (networkPreferences) => window.wifianalyzer.updateSettings({ networkPreferences }),
+                (networkPreferences) => window.wififusion.updateSettings({ networkPreferences }),
                 preferences
             )
             await page.reload()
@@ -102,7 +102,7 @@ for (const job of schedule) {
             while (Date.now() - start < (size === 'debian' ? 2_400_000 : 600_000)) {
                 const alert = await page.locator('.fdbt-link-form [role=alert]').allTextContents()
                 if (alert.length) throw new Error(alert.join(' '))
-                const live = await page.evaluate(() => window.wifianalyzer.listDownloads())
+                const live = await page.evaluate(() => window.wififusion.listDownloads())
                 const state = live[0]?.state
                 if (state)
                     samples.push({
@@ -128,7 +128,7 @@ for (const job of schedule) {
                     await writeFile(join(profile, 'samples.json'), JSON.stringify(samples))
                     nextUpdate = Date.now() + 15_000
                 }
-                ;[file] = await page.evaluate(() => window.wifianalyzer.listHistory())
+                ;[file] = await page.evaluate(() => window.wififusion.listHistory())
                 if (file) break
                 if (state?.bytesDownloaded > highWater) {
                     highWater = state.bytesDownloaded

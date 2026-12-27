@@ -64,7 +64,7 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
         run: |
           if [[ -n "$SENTRY_DSN" && -n "$SENTRY_AUTH_TOKEN" && -n "$SENTRY_ORG" && -n "$SENTRY_PROJECT" ]]; then
-            npx --no-install sentry-cli sourcemaps upload --release "wifianalyzer@$(node -p "require('./package.json').version")" out
+            npx --no-install sentry-cli sourcemaps upload --release "wififusion@$(node -p "require('./package.json').version")" out
           fi
 
       # Without the certificate secrets the Mac build is unsigned, and can't update itself; without
@@ -94,7 +94,7 @@ jobs:
           # electron-builder builds unsigned, quietly, when it finds no identity; such a build could
           # never install an update over a signed one.
           if [ -n "$signed" ]; then
-            for app in dist/mac/WiFiAnalyzer.app dist/mac-arm64/WiFiAnalyzer.app; do
+            for app in dist/mac/WiFiFusion.app dist/mac-arm64/WiFiFusion.app; do
               codesign --verify --deep --strict "$app"
               # -dvv: plain -dv leaves the Authority lines out.
               codesign -dvv "$app" 2>&1 | grep "^Authority=Developer ID Application" > /dev/null

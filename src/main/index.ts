@@ -25,6 +25,7 @@ import { testKnobs } from './testKnobs'
 import type { DownloadManager } from './download/downloadManager'
 import { APP_NAME } from '../shared/branding'
 
+import { profileDir } from './profileDir'
 import { observeExit, reportFailure, setReporting } from './reporting'
 
 // In dev mode the app runs as the raw `electron` binary, which otherwise shows "Electron" in
@@ -32,10 +33,9 @@ import { observeExit, reportFailure, setReporting } from './reporting'
 // this from electron-builder's productName, but setting it here keeps dev and packaged in sync.
 app.setName(APP_NAME)
 
-// Keep the original profile path for existing downloads and settings after the display name changes.
-app.setPath('userData', testKnobs.userDataDir ?? join(app.getPath('appData'), 'WiFiAnalyzer'))
+app.setPath('userData', testKnobs.userDataDir ?? profileDir(app.getPath('appData')))
 
-// One WiFiAnalyzer at a time (per userData folder, so parallel e2e runs each have their own): a second
+// One WiFiFusion at a time (per userData folder, so parallel e2e runs each have their own): a second
 // launch — a magnet link clicked, a .torrent opened — hands its link to the first and exits.
 if (!app.requestSingleInstanceLock()) app.exit(0)
 
@@ -82,7 +82,7 @@ function offer(candidate: string): void {
   offerLink({ url: link }, app.isReady() ? ensureWindow() : null)
 }
 
-// A wifianalyzer:// link from the browser extension arrives here too, with no link in it.
+// A wififusion:// link from the browser extension arrives here too, with no link in it.
 app.on('second-instance', (_event, argv) => {
   const link = linkFromArgs(argv)
   if (link) return offer(link)
@@ -217,20 +217,20 @@ function createWindow(): void {
 app.whenReady().then(async () => {
   observeExit()
   await setReporting((await loadSettings()).v1ErrorReporting === true)
-  electronApp.setAppUserModelId('com.wifianalyzer.app')
+  electronApp.setAppUserModelId('com.wififusion.app')
 
   // A failed move keeps the old file, to retry next launch — it must never stop the window opening.
   await migrateLegacyNetworkPreferences().catch((error) => {
     reportFailure('preferences', error)
-    console.error('[wifianalyzer] failed to migrate network-preferences.json', error)
+    console.error('[wififusion] failed to migrate network-preferences.json', error)
   })
   // Proxy passwords an older version saved in the clear. Failing, they stay as they were, to be
   // sealed by the next save or launch.
   await sealProxyPasswords().catch((error) =>
-    console.error('[wifianalyzer] failed to seal proxy passwords', error)
+    console.error('[wififusion] failed to seal proxy passwords', error)
   )
 
-  // The macOS About window (WiFiAnalyzer › About WiFiAnalyzer); its copyright comes from electron-builder.yml.
+  // The macOS About window (WiFiFusion › About WiFiFusion); its copyright comes from electron-builder.yml.
   app.setAboutPanelOptions({
     credits:
       'Based on Plexo by Anmol Kapil (github.com/anmolkapil/plexo), under the MIT licence.\n' +
@@ -251,11 +251,11 @@ app.whenReady().then(async () => {
     offer: (link) => offerLink(link, ensureWindow())
   }).catch((error) => {
     reportFailure('bridge', error)
-    console.error('[wifianalyzer] browser bridge failed to start', error)
+    console.error('[wififusion] browser bridge failed to start', error)
   })
-  // Unlike magnet:, wifianalyzer:// is WiFiAnalyzer's own, so registering it takes nothing from another app. A
+  // Unlike magnet:, wififusion:// is WiFiFusion's own, so registering it takes nothing from another app. A
   // development build has no fixed path to register.
-  if (app.isPackaged) app.setAsDefaultProtocolClient('wifianalyzer')
+  if (app.isPackaged) app.setAsDefaultProtocolClient('wififusion')
 
   nativeTheme.on('updated', () => {
     mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#ffffff')

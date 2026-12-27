@@ -7,10 +7,10 @@ import tailwindcss from '@tailwindcss/vite'
 // whoever cuts a release sets TELEGRAM_API_ID/HASH (CI secrets), so users sign in with just
 // their phone. Unset in dev builds — the app then asks for the user's own credentials.
 const telegramDefine = {
-  __WIFIANALYZER_TG_API_ID__: JSON.stringify(
+  __WIFIFUSION_TG_API_ID__: JSON.stringify(
     process.env.TELEGRAM_API_ID ? Number(process.env.TELEGRAM_API_ID) : undefined
   ),
-  __WIFIANALYZER_TG_API_HASH__: JSON.stringify(process.env.TELEGRAM_API_HASH || undefined)
+  __WIFIFUSION_TG_API_HASH__: JSON.stringify(process.env.TELEGRAM_API_HASH || undefined)
 }
 
 export default defineConfig({
@@ -23,7 +23,7 @@ export default defineConfig({
     build: { sourcemap: 'hidden' },
     define: {
       ...telegramDefine,
-      __WIFIANALYZER_SENTRY_DSN__: JSON.stringify(process.env.SENTRY_DSN || '')
+      __WIFIFUSION_SENTRY_DSN__: JSON.stringify(process.env.SENTRY_DSN || '')
     }
   },
   preload: {

@@ -89,7 +89,7 @@ async function claimName(
 }
 
 /**
- * Claims a download by exclusively creating <final name>.wifianalyzer. The final name
+ * Claims a download by exclusively creating <final name>.wififusion. The final name
  * itself does not appear until the file is complete. An existing partial file
  * also claims its corresponding final name, including after a restart.
  */
@@ -97,15 +97,15 @@ export async function reserveDestinationPath(directory: string, fileName: string
   return claimName(
     directory,
     fileName,
-    { suffix: '.wifianalyzer', extension: true },
+    { suffix: '.wififusion', extension: true },
     async (candidate) => {
-      const handle = await open(`${candidate}.wifianalyzer`, 'wx+')
+      const handle = await open(`${candidate}.wififusion`, 'wx+')
       await handle.close()
       if (!(await pathExists(candidate))) {
-        await markSparse(`${candidate}.wifianalyzer`)
+        await markSparse(`${candidate}.wififusion`)
         return true
       }
-      await rm(`${candidate}.wifianalyzer`)
+      await rm(`${candidate}.wififusion`)
       return false
     }
   )

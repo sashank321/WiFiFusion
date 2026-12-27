@@ -19,8 +19,8 @@ import {
 } from 'lucide-react'
 import type { ActionId, DownloadItem } from '../utils/downloadActions'
 
-const MAC = window.wifianalyzer.platform === 'darwin'
-export const TRASH_NAME = window.wifianalyzer.platform === 'win32' ? 'Recycle Bin' : 'Trash'
+const MAC = window.wififusion.platform === 'darwin'
+export const TRASH_NAME = window.wififusion.platform === 'win32' ? 'Recycle Bin' : 'Trash'
 const REVEAL_LABEL = MAC ? 'Show in Finder' : 'Show in folder'
 
 const SOMETHING_WRONG = 'Something went wrong'
