@@ -15,8 +15,8 @@
       items: [
         {
           kind: 'improved',
-          title: 'Telegram and Usenet downloads switched off',
-          text: 'WiFiFusion now concentrates on combining your connections, so it no longer signs in to Telegram or to news servers. Unfinished downloads from them stay in the list but can’t continue, and an NZB link downloads as a plain file.'
+          title: 'Torrent, Usenet and Telegram downloads switched off',
+          text: 'WiFiFusion now concentrates on combining your connections for ordinary downloads. Unfinished torrent, Usenet and Telegram downloads stay in the list but can’t continue, and a link to a `.torrent` or NZB downloads it as a plain file.'
         },
         {
           kind: 'improved',

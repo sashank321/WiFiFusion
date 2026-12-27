@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dataPeriodKey, nextDataReset } from '../src/shared/dataLimits'
-import { BLOCK, expect, test } from './fixtures'
+import { BLOCK, expect, test, NEEDS_TORRENTS, TORRENTS } from './fixtures'
 import { seededBytes, sha256 } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
@@ -63,6 +63,7 @@ test.describe('speed and data limits', () => {
   }
 
   test('a torrent under a speed limit still arrives whole', async ({ wififusion }) => {
+    test.skip(!TORRENTS, NEEDS_TORRENTS)
     const swarm = await new Swarm().start()
     try {
       const data = seededBytes(1024 * KB, 31)

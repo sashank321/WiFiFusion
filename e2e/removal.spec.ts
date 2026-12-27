@@ -1,7 +1,15 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { BLOCK, expect, test, treeSha, type WiFiFusionApp } from './fixtures'
+import {
+  BLOCK,
+  expect,
+  test,
+  treeSha,
+  type WiFiFusionApp,
+  NEEDS_TORRENTS,
+  TORRENTS
+} from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
@@ -104,6 +112,7 @@ test.describe('removal during completion @smoke', () => {
     wififusion,
     dirs
   }) => {
+    test.skip(!TORRENTS, NEEDS_TORRENTS)
     const swarm = await new Swarm().start()
     try {
       const files = [
@@ -147,6 +156,7 @@ test('failed torrent cancellation stays visible across restart and can be retrie
   wififusion,
   dirs
 }) => {
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   const swarm = await new Swarm().start()
   try {
     const files = [

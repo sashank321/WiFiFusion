@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { DEFAULT_DOWNLOAD_SCHEDULE } from '../src/shared/downloadSchedule'
-import { BLOCK, expect, test, treeSha } from './fixtures'
+import { BLOCK, expect, test, treeSha, NEEDS_TORRENTS, TORRENTS } from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
@@ -174,6 +174,7 @@ test('trashing finished torrent files preserves unrelated files in the torrent f
   wififusion,
   dirs
 }) => {
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   const swarm = await new Swarm().start()
   try {
     const files = [named(seededBytes(BLOCK, 81), 'a.bin'), named(seededBytes(BLOCK, 82), 'b.bin')]
@@ -212,6 +213,7 @@ test('trashing finished torrent files preserves unrelated files in the torrent f
 test('cancelling an unfinished torrent preserves unrelated files in its folder', async ({
   wififusion
 }) => {
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   const swarm = await new Swarm().start()
   try {
     const files = [

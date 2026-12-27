@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DEFAULT_DOWNLOAD_SCHEDULE } from '../src/shared/downloadSchedule'
-import { BLOCK, expect, test, type WiFiFusionApp } from './fixtures'
+import { BLOCK, expect, test, type WiFiFusionApp, NEEDS_TORRENTS, TORRENTS } from './fixtures'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 import { seededBytes, sha256, type Origin } from './origin'
 
@@ -98,6 +98,7 @@ test('a restart inside the window continues scheduled work', async ({ wififusion
 test('the cutoff stops torrent peers and uploads; reopening finishes the same file', async ({
   wififusion
 }) => {
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   const swarm = await new Swarm().start()
   try {
     await clock(wififusion, at(1, 0))

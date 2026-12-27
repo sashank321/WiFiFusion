@@ -12,6 +12,7 @@ import {
 import { reportFailure, reportingAvailability, setReporting } from '../reporting'
 import { IpcChannels } from '../../shared/ipc-channels'
 import type { IpcContract } from '../../shared/ipc-contract'
+import { linkFileKinds } from '../../shared/linkFiles'
 import {
   DEFAULT_SLOW_MODE_SPEED,
   DOWNLOADS_AT_ONCE,
@@ -212,11 +213,13 @@ export function registerIpcHandlers(
   handle('probeUrl', async (_event, url) =>
     probeUrl(url === SAMPLE_URL && testKnobs.sampleUrl ? testKnobs.sampleUrl : url)
   )
-  onMagnetCheckStatus((status) => {
-    const window = getWindow()
-    if (window && !window.isDestroyed())
-      window.webContents.send(IpcChannels.magnetCheckStatus, status)
-  })
+  if (__WIFIFUSION_TORRENTS__) {
+    onMagnetCheckStatus((status) => {
+      const window = getWindow()
+      if (window && !window.isDestroyed())
+        window.webContents.send(IpcChannels.magnetCheckStatus, status)
+    })
+  }
 
   handle('chooseDestinationFolder', async (_event, defaultPath) => {
     const window = getWindow()
@@ -231,16 +234,15 @@ export function registerIpcHandlers(
 
   handle('chooseDownloadFile', async () => {
     const window = getWindow()
-    if (!window) return null
+    const kinds = linkFileKinds()
+    if (!window || kinds.length === 0) return null
+    const names = { torrent: 'Torrent', nzb: 'NZB' }
     const result = await dialog.showOpenDialog(window, {
       properties: ['openFile'],
-      filters: __WIFIFUSION_USENET__
-        ? [
-            { name: 'Torrent or NZB', extensions: ['torrent', 'nzb'] },
-            { name: 'Torrent', extensions: ['torrent'] },
-            { name: 'NZB', extensions: ['nzb'] }
-          ]
-        : [{ name: 'Torrent', extensions: ['torrent'] }]
+      filters: [
+        ...(kinds.length > 1 ? [{ name: 'Torrent or NZB', extensions: kinds }] : []),
+        ...kinds.map((kind) => ({ name: names[kind], extensions: [kind] }))
+      ]
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
@@ -285,17 +287,19 @@ export function registerIpcHandlers(
 
   handle('freeSpace', async (_event, dir) => freeSpace(dir))
 
-  handle('torrentFiles', async (_event, id) => manager.torrentFiles(id))
-  handle('chooseTorrentFiles', async (_event, id, selected) =>
-    manager.chooseTorrentFiles(id, selected)
-  )
-  handle('torrentTrackers', async (_event, id) => manager.torrentTrackers(id))
-  handle('addTorrentTrackers', async (_event, id, trackers) => {
-    if (!Array.isArray(trackers) || trackers.some((t) => typeof t !== 'string')) {
-      throw new Error("That doesn't look like a tracker link")
-    }
-    return manager.addTorrentTrackers(id, trackers)
-  })
+  if (__WIFIFUSION_TORRENTS__) {
+    handle('torrentFiles', async (_event, id) => manager.torrentFiles(id))
+    handle('chooseTorrentFiles', async (_event, id, selected) =>
+      manager.chooseTorrentFiles(id, selected)
+    )
+    handle('torrentTrackers', async (_event, id) => manager.torrentTrackers(id))
+    handle('addTorrentTrackers', async (_event, id, trackers) => {
+      if (!Array.isArray(trackers) || trackers.some((t) => typeof t !== 'string')) {
+        throw new Error("That doesn't look like a tracker link")
+      }
+      return manager.addTorrentTrackers(id, trackers)
+    })
+  }
 
   handle('pauseDownload', async (_event, id) => {
     await manager.pause(id)

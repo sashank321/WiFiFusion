@@ -13,6 +13,7 @@ import { networkStatusText } from '../components/NetworkRow'
 import { scheduleMessage, scheduleWindow } from '@shared/downloadSchedule'
 import { matchesSearch, searchTokens } from '@shared/downloadSearch'
 import { ConnectionActivity } from '../components/ConnectionActivity'
+import { linkFileKinds } from '@shared/linkFiles'
 import { TorrentBadge } from '../components/TorrentBadge'
 import { UsenetBadge } from '../components/UsenetBadge'
 import { Button } from '../components/ui/button'
@@ -501,8 +502,9 @@ function EmptyState(): React.JSX.Element {
         <>
           <h2 className="font-sans text-[16px] leading-[1.2] font-bold">No downloads yet</h2>
           <div className="max-w-[380px] text-[12.5px] leading-[1.6] text-[var(--text-secondary)]">
-            Paste a link ({PASTE_SHORTCUT}) or drop a{' '}
-            {__WIFIFUSION_USENET__ ? '.torrent or .nzb' : '.torrent'} anywhere in this window.
+            Paste a link ({PASTE_SHORTCUT})
+            {linkFileKinds().length > 0 && ` or drop a .${linkFileKinds().join(' or .')}`} anywhere
+            in this window.
           </div>
         </>
       )}

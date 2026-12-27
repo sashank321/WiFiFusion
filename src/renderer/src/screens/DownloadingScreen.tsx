@@ -496,25 +496,27 @@ export const DownloadingScreen = memo(function DownloadingScreen({
                 </>
               )}
               {/* Several files: they open below. One is the name above. */}
-              {download.kind === 'torrent' && download.files.total > 1 && (
-                <>
-                  <Dot />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => setFilesOpen((open) => !open)}
-                    aria-expanded={filesOpen}
-                    className="h-auto cursor-default rounded-[4px] border-[0.5px] bg-card px-[7px] py-[3px] font-mono text-[10.5px] leading-none font-medium text-[var(--text-secondary)] aria-expanded:bg-secondary dark:bg-card"
-                  >
-                    {describeFileCount(download.files.chosen, download.files.total)}{' '}
-                    <span aria-hidden className="text-[7.5px] opacity-75">
-                      {filesOpen ? '▲' : '▼'}
-                    </span>
-                  </Button>
-                </>
-              )}
-              {download.kind === 'torrent' && (
+              {__WIFIFUSION_TORRENTS__ &&
+                download.kind === 'torrent' &&
+                download.files.total > 1 && (
+                  <>
+                    <Dot />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setFilesOpen((open) => !open)}
+                      aria-expanded={filesOpen}
+                      className="h-auto cursor-default rounded-[4px] border-[0.5px] bg-card px-[7px] py-[3px] font-mono text-[10.5px] leading-none font-medium text-[var(--text-secondary)] aria-expanded:bg-secondary dark:bg-card"
+                    >
+                      {describeFileCount(download.files.chosen, download.files.total)}{' '}
+                      <span aria-hidden className="text-[7.5px] opacity-75">
+                        {filesOpen ? '▲' : '▼'}
+                      </span>
+                    </Button>
+                  </>
+                )}
+              {__WIFIFUSION_TORRENTS__ && download.kind === 'torrent' && (
                 <>
                   <Dot />
                   <Button

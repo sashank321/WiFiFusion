@@ -10,9 +10,11 @@ import {
   type BridgeHandoff,
   type BridgePing
 } from '../shared/browserBridge'
+import { isMagnet } from '../shared/linkFiles'
 import type { BrowserContext, ProbeResult } from '../shared/types'
 import { browserContextFrom, requestHeaders } from './download/browserContext'
 import type { DownloadManager } from './download/downloadManager'
+import { TORRENTS_OFF } from './download/offTransfer'
 import { probeUrl } from './download/probe'
 import type { Offer } from './openLinks'
 import { loadSettings, saveSettings } from './settings'
@@ -220,7 +222,9 @@ async function add(
   }
 
   // A magnet link has nothing to check here: New download looks it up.
-  if (/^magnet:/i.test(request.url)) return hold({ url: request.url })
+  if (/^magnet:/i.test(request.url)) {
+    return isMagnet(request.url) ? hold({ url: request.url }) : keep(TORRENTS_OFF)
+  }
 
   const gone = new Promise<void>((resolve) =>
     res.once('close', () => !res.writableFinished && resolve())

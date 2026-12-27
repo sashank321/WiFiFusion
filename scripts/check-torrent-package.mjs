@@ -21,8 +21,9 @@ export default async function checkTorrentPackage(context) {
   if (extra.length) {
     throw new Error(`Files that don't belong in the packaged app: ${extra.slice(0, 10).join(', ')}`)
   }
-  // Telegram is off in normal builds, and one that has it bundles the package's code instead.
-  if (entries.some((entry) => entry.includes('/node_modules/telegram/'))) {
-    throw new Error('The telegram package is in the packaged app: keep it in devDependencies')
+  // Normal builds leave torrents and Telegram out, so their packages stay in devDependencies.
+  const leftOut = /\/node_modules\/(webtorrent|bittorrent-tracker|telegram)(\/|$)/
+  if (entries.some((entry) => leftOut.test(entry))) {
+    throw new Error('A torrent or Telegram package is in the packaged app')
   }
 }

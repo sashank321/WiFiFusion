@@ -42,7 +42,7 @@ The checks are in `src/main/browserBridge.ts`.
 
 In scope:
 
-- the WiFiFusion app for macOS, Windows, and Linux, including its download, torrent, and update code
+- the WiFiFusion app for macOS, Windows, and Linux, including its download and update code
 - the browser extension in `extension/`
 - the release workflows and build setup in this repository
 

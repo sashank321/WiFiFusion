@@ -64,7 +64,6 @@ body:
       label: What were you downloading?
       options:
         - Direct link
-        - Torrent / magnet
         - Captured by the browser extension
         - Not download-related
     validations:

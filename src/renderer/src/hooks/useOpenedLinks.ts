@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAppStore } from '../store/useAppStore'
+import { isLinkFile } from '@shared/linkFiles'
 import { acceptedLink } from '../utils/format'
 
 /** Opens New download with links handed to WiFiFusion, for the user to look at and start. */
@@ -45,7 +46,7 @@ export function useNewDownloadShortcuts(): void {
       event.preventDefault()
       const file = event.dataTransfer?.files[0]
       const link = file
-        ? (__WIFIFUSION_USENET__ ? /\.(torrent|nzb)$/i : /\.torrent$/i).test(file.name)
+        ? isLinkFile(file.name)
           ? window.wififusion.pathForFile(file)
           : null
         : acceptedLink(event.dataTransfer?.getData('text') ?? '')

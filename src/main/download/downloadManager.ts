@@ -64,6 +64,7 @@ import {
   saveBlocks,
   type SavedBlocks
 } from './savedProgress'
+import { OffTransfer, TORRENTS_OFF } from './offTransfer'
 import { chosenFiles, finishedFiles, wantedPieces } from './torrent/files'
 import { probeUrl } from './probe'
 import { browserContextFrom } from './browserContext'
@@ -81,7 +82,6 @@ import {
 } from './nzb/nzbFile'
 import { NzbTransfer } from './nzb/nzbTransfer'
 import { formatGigabytes, postProcess, removeUnpacked } from './nzb/postProcess'
-import { UsenetOffTransfer } from './nzb/usenetOff'
 import { loadUsenetServer, USENET_OFF, usenetEnabled } from './nzb/usenetServer'
 import {
   clearSpeeds,
@@ -148,7 +148,7 @@ interface HttpDownloadRuntime extends RuntimeFields, HttpTransferTarget {
 
 interface TorrentDownloadRuntime extends RuntimeFields, TorrentTransferTarget {
   kind: 'torrent'
-  transfer: TorrentTransfer
+  transfer: TorrentTransfer | OffTransfer
 }
 
 interface TelegramDownloadRuntime extends RuntimeFields, TelegramTransferTarget {
@@ -158,7 +158,7 @@ interface TelegramDownloadRuntime extends RuntimeFields, TelegramTransferTarget 
 
 interface NzbDownloadRuntime extends RuntimeFields, NzbTransferTarget {
   kind: 'nzb'
-  transfer: NzbTransfer | UsenetOffTransfer
+  transfer: NzbTransfer | OffTransfer
   /** While it repairs and unpacks: what stops the tool at work (see postProcess). */
   postProcessing?: AbortController
 }
@@ -766,7 +766,9 @@ export class DownloadManager {
     }
     const runtime: TorrentDownloadRuntime = Object.assign(target, this.runtimeFields(), {
       kind: 'torrent' as const,
-      transfer: new TorrentTransfer(target, host, torrentFile, file.path, paths)
+      transfer: __WIFIFUSION_TORRENTS__
+        ? new TorrentTransfer(target, host, torrentFile, file.path, paths)
+        : new OffTransfer(target, host, TORRENTS_OFF)
     })
     return runtime
   }
@@ -843,7 +845,7 @@ export class DownloadManager {
       kind: 'nzb' as const,
       transfer: __WIFIFUSION_USENET__
         ? new NzbTransfer(target, host, segmentArticles(nzb), loadUsenetServer)
-        : new UsenetOffTransfer(target, host)
+        : new OffTransfer(target, host, USENET_OFF)
     })
     return runtime
   }
@@ -1225,6 +1227,7 @@ export class DownloadManager {
     const id = randomUUID()
     let runtime: DownloadRuntime
     if (requestPayload.kind === 'torrent') {
+      if (!__WIFIFUSION_TORRENTS__) throw new Error(TORRENTS_OFF)
       delete (requestPayload as { trackers?: unknown }).trackers
       const torrentFile = probedTorrentFile(requestPayload.infoHash)
       if (!torrentFile) throw new Error('Add the torrent again to start downloading.')
@@ -2047,7 +2050,7 @@ export class DownloadManager {
     runtime.requestPayload.selectedFiles = runtime.state.files.selected
     runtime.state.skippedBytes = choosePieces(runtime.pieces, torrent, chosen)
     runtime.file.unwanted = unchosenPaths(torrent, chosen)
-    runtime.transfer.filesChosen()
+    if ('filesChosen' in runtime.transfer) runtime.transfer.filesChosen()
     // Sent now, ahead of the answer: the window shows the choice from the state it's sent.
     this.pushUpdate(runtime)
   }
@@ -2111,7 +2114,7 @@ export class DownloadManager {
     }
 
     runtime.customTrackers = newCustom
-    runtime.transfer.trackersChanged()
+    if ('trackersChanged' in runtime.transfer) runtime.transfer.trackersChanged()
     await this.persistNow(runtime)
     return {
       defaultTrackers,
@@ -2489,8 +2492,8 @@ export class DownloadManager {
     runtime.state.status = 'error'
     runtime.state.error = message
     runtime.state.resumable = !discard
-    // Switched off by the user, who needs no telling; the download's error still says so.
-    if (message !== USENET_OFF) {
+    // Switched off, by the user or in this build: nothing broke, and the download's error says so.
+    if (message !== USENET_OFF && message !== TORRENTS_OFF) {
       reportFailure('transfer', cause)
       this.notify('Download failed', `${runtime.state.fileName}: ${describeError(message)}`)
     }

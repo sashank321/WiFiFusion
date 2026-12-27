@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { useFormatSpeedLimit } from '../hooks/useFormatSpeed'
 import { useFreeSpace } from '../hooks/useFreeSpace'
+import { linkFileKinds } from '@shared/linkFiles'
 import { useNetworkUsage } from '../hooks/useNetworks'
 import { useNetworkVisuals } from '../hooks/useNetworkVisuals'
 import { httpDownloadRequest } from '../utils/httpDownload'
@@ -221,7 +222,7 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
   }, [url, dropLink])
 
   const ready = probe.status === 'ready' ? probe.result : null
-  const torrent = ready?.kind === 'torrent' ? ready.torrent : null
+  const torrent = __WIFIFUSION_TORRENTS__ && ready?.kind === 'torrent' ? ready.torrent : null
   const nzb = __WIFIFUSION_USENET__ && ready?.kind === 'nzb' ? ready.nzb : null
 
   // Asked for once an NZB turns up: no other download needs it.
@@ -477,7 +478,11 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
               type="text"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="Paste a link: https:// or magnet:"
+              placeholder={
+                __WIFIFUSION_TORRENTS__
+                  ? 'Paste a link: https:// or magnet:'
+                  : 'Paste a link: https://'
+              }
               spellCheck={false}
               aria-label="Link"
               className="min-w-0 flex-1 border-none bg-transparent font-mono text-[13px] text-foreground outline-none"
@@ -503,19 +508,24 @@ function NewDownloadForm({ onDone }: { onDone: () => void }): React.JSX.Element 
               </Tooltip>
             )}
           </div>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button type="button" variant="secondary" onClick={handleOpenFile} className="h-9">
-                  <FolderOpen data-icon="inline-start" />
-                  Open file
-                </Button>
-              }
-            />
-            <TooltipContent>
-              {__WIFIFUSION_USENET__ ? 'Open a .torrent or .nzb file' : 'Open a .torrent file'}
-            </TooltipContent>
-          </Tooltip>
+          {linkFileKinds().length > 0 && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleOpenFile}
+                    className="h-9"
+                  >
+                    <FolderOpen data-icon="inline-start" />
+                    Open file
+                  </Button>
+                }
+              />
+              <TooltipContent>Open a .{linkFileKinds().join(' or .')} file</TooltipContent>
+            </Tooltip>
+          )}
         </div>
 
         {shownLink?.from && (

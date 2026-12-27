@@ -5,12 +5,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type WebTorrent from 'webtorrent'
 import type { Torrent } from 'webtorrent'
-import { expect, test } from './fixtures'
+import { expect, test, NEEDS_TORRENTS, TORRENTS } from './fixtures'
 import { seededBytes } from './origin'
 
 // Getting a torrent in: every way in gives the same answer, and a torrent WiFiFusion can't save
 // safely is refused before anything is written. Peers come from the link itself (x.pe), so no
 // tracker or DHT is involved.
+
+// Normal builds leave torrents out (see torrentOff.spec.ts); the nightly run builds with them.
+test.skip(!TORRENTS, NEEDS_TORRENTS)
 
 // ESM-only: specs are compiled to CommonJS, so these come in through import().
 const loadWebTorrent = (): Promise<typeof WebTorrent> =>

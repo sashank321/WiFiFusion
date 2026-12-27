@@ -3,10 +3,11 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Telegram and Usenet downloads are left out unless WIFIFUSION_TELEGRAM=1 or WIFIFUSION_USENET=1 is
-// set when building. Off, the build drops their code. Telegram's packages are devDependencies, so a
-// packaged app doesn't have those either.
+// Torrent, Usenet and Telegram downloads are left out unless WIFIFUSION_TORRENTS=1,
+// WIFIFUSION_USENET=1 or WIFIFUSION_TELEGRAM=1 is set when building. Off, the build drops their code.
+// Their packages are devDependencies, so a packaged app doesn't have those either.
 const buildFlags = {
+  __WIFIFUSION_TORRENTS__: JSON.stringify(process.env.WIFIFUSION_TORRENTS === '1'),
   __WIFIFUSION_TELEGRAM__: JSON.stringify(process.env.WIFIFUSION_TELEGRAM === '1'),
   __WIFIFUSION_USENET__: JSON.stringify(process.env.WIFIFUSION_USENET === '1')
 }
@@ -28,7 +29,12 @@ export default defineConfig({
         '@shared': resolve('src/shared')
       }
     },
-    build: { sourcemap: 'hidden' },
+    build: {
+      sourcemap: 'hidden',
+      // The torrent engine's packages are loaded from node_modules, as dependencies are: they can't
+      // be bundled into main. A packaged app with torrents needs them back in dependencies.
+      externalizeDeps: { include: ['webtorrent', 'bittorrent-peerid', 'fs-chunk-store', 'bencode'] }
+    },
     define: {
       ...buildFlags,
       ...telegramDefine,
