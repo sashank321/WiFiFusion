@@ -10,7 +10,7 @@ WiFiAnalyzer will combine timestamped Wi-Fi observations, local TCP throughput m
 
 The [single-radio Linux experiment](dual_wifi/README.md) has passed two simulated Wi-Fi association and transfer tests. The physical Intel AX211 still requires a native Linux test. This experiment runs separately from the Windows downloader.
 
-The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The Wi-Fi logger, channel advisor and iperf3 measurement tool are ready. The measurements themselves, the model, and the Packet Tracer topology are later work.
+The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The Wi-Fi logger, channel advisor and iperf3 measurement tool are ready. The model script is ready too, but it has no measurements to learn from yet. The Packet Tracer topology is later work.
 
 Review decks are in `presentations/`, with their preparation assets under `presentations/source/`. Test runs and lab caches are in `work/`.
 
@@ -21,7 +21,7 @@ Review decks are in `presentations/`, with their preparation assets under `prese
 | FDBT downloader | Download ranges of one file over separate Windows adapters with per-path telemetry | Implemented, hardware demo pending |
 | Wi-Fi logger | Python on Windows or WSL calls `netsh.exe`, saving observations every 60 seconds | Implemented: `scripts/wifi_logger.py` |
 | Throughput measurement | Repeat `iperf3` TCP tests against a wired LAN server at several distances | Tool ready: `scripts/measure_throughput.py`. No measurements collected yet |
-| Prediction | Linear regression from connected signal percentage to throughput; compare with a mean baseline | Planned |
+| Prediction | Linear regression from connected signal percentage to throughput; compare with a mean baseline | Script ready: `scripts/train_model.py`. No results until measurements exist |
 | Channel advisor | Rank 2.4 GHz, 20 MHz candidate channels 1, 6, and 11 using nearby AP overlap | Implemented: `scripts/channel_advisor.py`. Effect on speed not tested |
 | WLAN demonstration | Three APs, wireless clients, association checks, and successful pings in Packet Tracer | Planned |
 
@@ -70,6 +70,7 @@ coursework/
     wifi_logger.py         Records nearby access points and the current connection
     channel_advisor.py     Compares 2.4 GHz channels 1, 6 and 11 from those recordings
     measure_throughput.py  Runs iperf3 with a signal reading before and after each test
+    train_model.py         Compares a signal-only model with always guessing the average
   tests/                   Run with: python -m unittest discover -s tests
   downloader/              FDBT client, controlled server, and telemetry inspector
   data/
@@ -85,7 +86,7 @@ coursework/
   work/                    Lab caches, benchmark JSON and past runs; ignored by Git
 ```
 
-Model training is a planned addition. Empty directories are intentional; they do not represent completed features.
+Empty directories are intentional; they do not represent completed features.
 
 ## Measurement and evaluation plan
 

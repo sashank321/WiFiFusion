@@ -1,5 +1,5 @@
 # Initial analysis dependencies. Install in an isolated Python environment.
-# Not yet installation-verified or version-locked; see docs/SETUP.md.
-pandas
-scikit-learn
-matplotlib
+# scripts/train_model.py was tested with exactly these versions on Python 3.13; see docs/SETUP.md.
+pandas==3.0.2
+scikit-learn==1.9.0
+matplotlib==3.11.0
