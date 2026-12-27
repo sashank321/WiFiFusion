@@ -1,4 +1,5 @@
 import { describeError, linkRefused } from '@shared/errors'
+import { isLinkFile, isMagnet } from '@shared/linkFiles'
 import type {
   DownloadNetwork,
   DownloadState,
@@ -188,10 +189,9 @@ export function formatWhen(time: number, now: number): string {
  * computer. */
 export function acceptedLink(text: string): string | null {
   const link = text.trim()
-  if (/^(https?:\/\/|magnet:\?)/i.test(link)) return link
+  if (/^https?:\/\//i.test(link) || isMagnet(link)) return link
   const file = link.startsWith('"') && link.endsWith('"') ? link.slice(1, -1) : link
-  const kinds = __WIFIFUSION_USENET__ ? /\.(torrent|nzb)$/i : /\.torrent$/i
-  if (/^(\/(?![\\/])|[a-z]:[\\/])/i.test(file) && kinds.test(file)) return file
+  if (/^(\/(?![\\/])|[a-z]:[\\/])/i.test(file) && isLinkFile(file)) return file
   return null
 }
 

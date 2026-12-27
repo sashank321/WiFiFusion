@@ -9,6 +9,7 @@ import { parseContentDispositionFilename } from './contentDisposition'
 import { describeNzb, downloadNzbFile, indexerError, readNzbFile, sniffXml } from './nzb/nzbFile'
 import { USENET_OFF, usenetEnabled } from './nzb/usenetServer'
 import { normalizeEtag } from './fileVersion'
+import { TORRENTS_OFF } from './offTransfer'
 import {
   describeTorrent,
   downloadTorrentFile,
@@ -201,8 +202,12 @@ function isNzbLink(headers: Headers, url: URL, fileName: string): boolean {
  * NZB, by link or path, the same way. `browser`: what the browser it came from sends with it (see
  * BrowserContext). */
 export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promise<ProbeResult> {
-  if (/^magnet:/i.test(rawUrl)) return describeTorrent(await fetchMagnetMetadata(rawUrl), rawUrl)
+  if (/^magnet:/i.test(rawUrl)) {
+    if (!__WIFIFUSION_TORRENTS__) throw new Error(TORRENTS_OFF)
+    return describeTorrent(await fetchMagnetMetadata(rawUrl), rawUrl)
+  }
   if (isAbsolute(rawUrl) && /\.torrent$/i.test(rawUrl)) {
+    if (!__WIFIFUSION_TORRENTS__) throw new Error(TORRENTS_OFF)
     return describeTorrent(await readTorrentFile(rawUrl), rawUrl)
   }
   if (isAbsolute(rawUrl) && /\.nzb$/i.test(rawUrl)) {
@@ -237,7 +242,8 @@ export async function probeUrl(rawUrl: string, browser?: BrowserContext): Promis
     throw new Error(`Server responded with status ${response?.statusCode || 'unknown'}`)
   }
 
-  if (isTorrentLink(response.headers, current)) {
+  // Left out, a .torrent is a file like any other: for a torrent client to take.
+  if (__WIFIFUSION_TORRENTS__ && isTorrentLink(response.headers, current)) {
     const finalUrl = current.toString()
     const torrentFile = await downloadTorrentFile(
       finalUrl,

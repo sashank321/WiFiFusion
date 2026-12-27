@@ -78,7 +78,7 @@ const appliesTo: Record<ActionId, (item: DownloadItem) => boolean> = {
   cancel: isCancellable,
   remove: (item) => isDone(item) || isFailed(item),
   trash: isTrashable,
-  trackers: (item) => !isFinished(item) && item.kind === 'torrent'
+  trackers: (item) => __WIFIFUSION_TORRENTS__ && !isFinished(item) && item.kind === 'torrent'
 }
 
 /** These make sense for one download at a time: with several selected, they aren't offered. */

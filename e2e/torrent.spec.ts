@@ -1,11 +1,14 @@
 import type { Torrent, Wire } from 'webtorrent'
-import { expect, LAN_ADDRESS, test, treeSha } from './fixtures'
+import { expect, LAN_ADDRESS, test, treeSha, NEEDS_TORRENTS, TORRENTS } from './fixtures'
 import { seededBytes, sha256 } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
 // Downloading torrents: every byte right, every peer on a network, and the networks' controls,
 // pause and relaunch working as they do for HTTP. The swarm is local (see torrentSwarm.ts); the
 // checks fixture verifies each finished download's bytes and that nothing else was left behind.
+
+// Normal builds leave torrents out (see torrentOff.spec.ts); the nightly run builds with them.
+test.skip(!TORRENTS, NEEDS_TORRENTS)
 
 const KB = 1024
 const MB = 1024 * KB

@@ -46,17 +46,14 @@
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "@sentry/electron": "8.4.0",
-    "bittorrent-peerid": "2.0.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.0",
     "date-fns": "^4.4.0",
     "electron-updater": "^6.8.9",
-    "fs-chunk-store": "5.0.1",
     "koffi": "^2.16.3",
     "lucide-react": "^1.47.0",
     "parse-torrent": "11.0.24",
     "react-day-picker": "^10.0.2",
-    "webtorrent": "3.0.21",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -73,6 +70,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "big-integer": "1.6.52",
+    "bittorrent-peerid": "2.0.2",
     "electron": "^44.11.5",
     "electron-builder": "^26.16.1",
     "electron-vite": "^5.0.0",
@@ -81,6 +79,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "fast-check": "^4.10.1",
+    "fs-chunk-store": "5.0.1",
     "patch-package": "8.0.1",
     "prettier": "^3.7.4",
     "qrcode": "^1.5.4",
@@ -90,7 +89,8 @@
     "telegram": "^2.26.22",
     "typescript": "^5.9.3",
     "vite": "^7.2.6",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "webtorrent": "3.0.21"
   },
   "allowScripts": {
     "electron@44.4.4": true,

@@ -2,6 +2,7 @@ import { SAMPLE_SIZES_MB, SAMPLE_URL, type SampleSizeMB } from '@shared/types'
 import { Download, Link2, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore'
+import { isLinkFile } from '@shared/linkFiles'
 import { acceptedLink, describeError, toDisplayPath } from '../utils/format'
 import { httpDownloadRequest } from '../utils/httpDownload'
 import { Button } from './ui/button'
@@ -33,7 +34,7 @@ export function QuickDownload(): React.JSX.Element {
       setError('Paste a direct file link, or choose the sample below.')
       return
     }
-    if (!/^https?:\/\//i.test(link) || /\.(torrent|nzb)(?:[?#]|$)/i.test(link)) {
+    if (!/^https?:\/\//i.test(link) || isLinkFile(link.split(/[?#]/)[0])) {
       openOptions(link)
       return
     }

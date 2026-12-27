@@ -34,6 +34,10 @@ export function expectHttp(state: DownloadState): HttpDownloadState {
   return state
 }
 
+/** Whether the app under test was built with torrents, which normal builds leave out. */
+export const TORRENTS = process.env.WIFIFUSION_TORRENTS === '1'
+export const NEEDS_TORRENTS = 'Needs a build with WIFIFUSION_TORRENTS=1'
+
 export function expectTorrent(state: DownloadState): TorrentDownloadState {
   expect(state.kind).toBe('torrent')
   if (state.kind !== 'torrent') throw new Error('Expected a torrent download')

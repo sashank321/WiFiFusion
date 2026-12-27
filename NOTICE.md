@@ -20,7 +20,7 @@ Nearly all of the desktop app started as Plexo code:
 
 - the Electron app, its settings, queue, updater and most of the interface
 - the download engine: splitting files into blocks, combining networks, racing slow blocks, pause and resume, and saved progress
-- torrent, Usenet (NZB) and Telegram downloads (Usenet and Telegram are now left out of normal builds), speed limits, data allowances and schedules
+- torrent, Usenet (NZB) and Telegram downloads (all three are now left out of normal builds), speed limits, data allowances and schedules
 - the browser extension, landing page, build and release setup, and most of the end-to-end tests
 
 The older entries in `docs/changelog.js` are Plexo's release notes with the name changed.

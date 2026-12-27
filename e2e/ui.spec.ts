@@ -1,7 +1,17 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Locator, Page } from '@playwright/test'
-import { BLOCK, expect, expectTorrent, interfacesEnv, NETWORKS, test, treeSha } from './fixtures'
+import {
+  BLOCK,
+  expect,
+  expectTorrent,
+  interfacesEnv,
+  NETWORKS,
+  test,
+  treeSha,
+  NEEDS_TORRENTS,
+  TORRENTS
+} from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
@@ -46,6 +56,7 @@ test('Show in Finder on a download in progress shows its staging file', async ({
 })
 
 test.describe('a torrent through the UI', () => {
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   // This journey inspects a peer row, not network reassignment. Keep one network stable;
   // routing across networks and globally unique peer IDs are checked by torrent specs/invariants.
   test.use({ appEnv: { WIFIFUSION_E2E_INTERFACES: interfacesEnv({ a: NETWORKS.a }) } })

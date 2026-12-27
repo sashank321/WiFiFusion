@@ -1,7 +1,15 @@
 import type { Locator } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { electronArgs, expect, PROJECT_ROOT, test, type WiFiFusionApp } from './fixtures'
+import {
+  electronArgs,
+  expect,
+  PROJECT_ROOT,
+  test,
+  type WiFiFusionApp,
+  NEEDS_TORRENTS,
+  TORRENTS
+} from './fixtures'
 import { seededBytes } from './origin'
 import { named, Swarm, torrentFileOnDisk } from './torrentSwarm'
 
@@ -25,6 +33,8 @@ const linkField = (wififusion: WiFiFusionApp): Locator =>
   wififusion.page.getByRole('textbox', { name: 'Link' })
 
 test.describe('links handed over by the OS', () => {
+  // Magnet links and .torrent files: with neither, only the extension hands anything over.
+  test.skip(!TORRENTS, NEEDS_TORRENTS)
   test('a .torrent on the command line (Windows, Linux) fills in the link', async ({
     wififusion
   }) => {

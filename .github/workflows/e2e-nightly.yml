@@ -88,11 +88,12 @@ jobs:
           WIFIFUSION_E2E_RESULTS: results/repeated.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-repeated
 
-      # Normal builds leave Telegram and Usenet out, so this makes its own. Last: it replaces out/.
-      - name: Telegram and Usenet, switched on
+      # Normal builds leave these out, so this makes its own. Last: it replaces out/.
+      - name: Torrents, Usenet and Telegram, switched on
         if: ${{ !cancelled() }}
-        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test e2e/telegram.spec.ts e2e/nzb.spec.ts e2e/reporting.spec.ts
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test e2e/telegram.spec.ts e2e/nzb.spec.ts e2e/reporting.spec.ts e2e/torrent.spec.ts e2e/torrentProbe.spec.ts e2e/openLinks.spec.ts e2e/limits.spec.ts e2e/removal.spec.ts e2e/scheduleQueue.spec.ts e2e/selection.spec.ts e2e/ui.spec.ts
         env:
+          WIFIFUSION_TORRENTS: '1'
           WIFIFUSION_TELEGRAM: '1'
           WIFIFUSION_USENET: '1'
           WIFIFUSION_E2E_RESULTS: results/left-out.json

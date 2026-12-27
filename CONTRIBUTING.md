@@ -97,16 +97,19 @@ WIFIFUSION_CHAOS_SEED=<seed> npx playwright test e2e/chaos.spec.ts  # replay a c
 
 Tests build the app first; set `WIFIFUSION_E2E_SKIP_BUILD=1` when `out/` is already fresh. Known bugs are written as `test.fail(...)` — when a fix lands, Playwright reports the test as unexpectedly passing, and the marker comes off. Retries are deliberately off: a download test that passes only on a retry has found a race.
 
-### Telegram and Usenet
+### Torrents, Usenet and Telegram
 
-Normal builds leave Telegram and Usenet (NZB) downloads out. The code is still here. To build, run or test with them, set `WIFIFUSION_TELEGRAM=1` or `WIFIFUSION_USENET=1`:
+Normal builds leave torrent, Usenet (NZB) and Telegram downloads out. The code is still here. To build, run or test with them, set `WIFIFUSION_TORRENTS=1`, `WIFIFUSION_USENET=1` or `WIFIFUSION_TELEGRAM=1`:
 
 ```bash
+WIFIFUSION_TORRENTS=1 npx playwright test e2e/torrent.spec.ts
 WIFIFUSION_TELEGRAM=1 npx playwright test e2e/telegram.spec.ts
 WIFIFUSION_USENET=1 npx playwright test e2e/nzb.spec.ts
 ```
 
-The nightly run does this too, with both on. A build with Usenet also needs `.nzb` back in `electron-builder.yml` for "Open with". Before shipping a build that has Telegram, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
+The nightly run does this too, with all three on. `Windows torrent engine` checks the torrent packages on every pull request.
+
+These switches are for development. To ship a build with torrents, move `webtorrent`, `bittorrent-peerid` and `fs-chunk-store` back to `dependencies` and update `scripts/check-torrent-package.mjs`. For "Open with", torrents and Usenet need their links and file types back in `electron-builder.yml`. Before shipping any of the three, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
 
 ## Making changes
 
