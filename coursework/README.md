@@ -65,6 +65,7 @@ coursework/
     ROADMAP.md             Build order and completion checks
     EXPERIMENT_PROTOCOL.md Repeatable measurement and evaluation plan
     DATA_DICTIONARY.md     Fields, units, joins, and missing-value rules
+    PACKET_TRACER_GUIDE.md Steps, settings and checklist for the three-AP WLAN
   scripts/
     check_setup.ps1        Windows prerequisite check
     wifi_logger.py         Records nearby access points and the current connection
