@@ -26,6 +26,8 @@ Acceptance: run at least three scheduled scans on the actual laptop. Confirm CSV
 
 ## Stage 2: Pair signal and throughput
 
+**The measurement tool is built** (27 December 2026): `scripts/measure_throughput.py`. It has been tested only against the laptop itself, so no real measurement exists yet. The pilot needs a second computer on Ethernet.
+
 - Implement a measurement runner, using `data/templates/measurements.csv` and `sessions.csv`.
 - Capture connected-interface readings immediately before and after each iperf3 test; record both signal values and BSSIDs.
 - Preserve per-test JSON, duration, direction, run/session IDs, and failure events.

@@ -94,7 +94,15 @@ iperf3 -c "$SERVER_IP" -t 20 -J > data/raw/pilot/upload-01.json
 iperf3 -c "$SERVER_IP" -t 20 -R -J > data/raw/pilot/download-01.json
 ```
 
-Use new filenames for subsequent tests so the original results are preserved. Normal mode sends from client to server; `-R` reverses the direction. Keep upload and download measurements separate. See [ESnet's iperf3 reference](https://software.es.net/iperf/invoking.html).
+For real measurements use the tool, which pairs each test with signal readings and never reuses a filename:
+
+```bash
+python scripts/measure_throughput.py --server 192.168.1.10 --distance 3 --location "test room"
+```
+
+It prints the command for the next position, so one session can cover several distances. It refuses to run if traffic to the server would not use Wi-Fi, for example because the laptop is also on Ethernet. To check the tool without a second computer, run `iperf3 -s` on the laptop and add `--self-test --server 127.0.0.1`. Those rows are marked `excluded`.
+
+For tests run by hand: use new filenames for subsequent tests so the original results are preserved. Normal mode sends from client to server; `-R` reverses the direction. Keep upload and download measurements separate. See [ESnet's iperf3 reference](https://software.es.net/iperf/invoking.html).
 
 Confirm successful JSON results and a non-error `end` summary. The planned throughput field is receiver `end.sum_received.bits_per_second / 1_000_000`, in decimal Mbps. Failed commands or JSON error objects must be logged as failures.
 
