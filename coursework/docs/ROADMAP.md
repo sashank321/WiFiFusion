@@ -62,6 +62,8 @@ Acceptance: controlled fixtures for co-channel, adjacent-channel, duplicate-BSSI
 
 ## Stage 5: Complete Packet Tracer and reporting
 
+Follow [PACKET_TRACER_GUIDE.md](PACKET_TRACER_GUIDE.md). The network itself has not been built yet.
+
 - Create three APs connected through a switch, using channels 1, 6, and 11 where supported by the chosen devices.
 - Configure compatible IP addressing and wireless security; connect clients and verify association and pings.
 - Save the `.pkt` file in `packet_tracer/` and record Packet Tracer version, device choices, and supported channel-width settings.
