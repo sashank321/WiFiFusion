@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Turns the nightly run's Playwright results into Markdown for its summary and issue.
 //
-//   node scripts/nightly-report.mjs results     reads results/results-<os>/{suite,chaos,repeated}.json
+//   node scripts/nightly-report.mjs results     reads results/results-<os>/{suite,telegram,chaos,repeated}.json
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const PARTS = [
   ['suite', 'Full suite'],
+  ['telegram', 'Telegram, which normal builds leave out'],
   ['chaos', 'Random sequences (reported only)'],
   ['repeated', 'Repeated tests (reported only)']
 ]

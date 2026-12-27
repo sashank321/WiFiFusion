@@ -9,6 +9,9 @@ import { seededBytes } from './origin'
 // bytes and inflicts the DC's faults — a flood-wait, a stale file reference, per-region caps
 // on the request size, and a photo whose size only the download itself learns.
 
+// Normal builds leave Telegram out (see telegramOff.spec.ts); the nightly run builds with it.
+test.skip(process.env.WIFIFUSION_TELEGRAM !== '1', 'Needs a build with WIFIFUSION_TELEGRAM=1')
+
 const KB = 1024
 
 /** Reads the finished download from the destination and compares it byte for byte with the
@@ -62,7 +65,7 @@ async function startItem(
 }
 
 test.describe('Telegram Saved Messages downloads', () => {
-  test('signs in through the dialog, lists media, and downloads a video and a photo @smoke', async ({
+  test('signs in through the dialog, lists media, and downloads a video and a photo', async ({
     wififusion
   }) => {
     // The dialog saves where the app's destination setting says: point it at the test's folder

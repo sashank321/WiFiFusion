@@ -23,8 +23,7 @@ import { DownloadManager } from '../download/downloadManager'
 import { getDefaultDownloadsDir, getHomeDir } from '../download/paths'
 import { listHistory } from '../download/history'
 import { probeUrl } from '../download/probe'
-import { FakeTelegramService } from '../telegram/fake'
-import { TelegramService, type TelegramServiceApi } from '../telegram/service'
+import type { TelegramServiceApi } from '../telegram/service'
 import { testUsenetServer } from '../download/nzb/nntp'
 import {
   loadUsenetServer,
@@ -99,7 +98,10 @@ async function freeSpace(dir: string): Promise<number | null> {
   }
 }
 
-export function registerIpcHandlers(getWindow: () => BrowserWindow | null): DownloadManager {
+export function registerIpcHandlers(
+  getWindow: () => BrowserWindow | null,
+  telegram: TelegramServiceApi | null
+): DownloadManager {
   // The main process keeps the network list, for downloads and the window alike.
   const networks = new NetworkMonitor(async (list) => {
     // First, so no connection opens without a proxy saved under the network's old id.
@@ -113,21 +115,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): Down
     const window = getWindow()
     if (window && !window.isDestroyed()) window.webContents.send(IpcChannels.networksChanged, list)
   })
-  // Telegram (Saved Messages): its sign-in state changes push to the window, and a stored
-  // session reconnects in the background at startup.
-  const telegram: TelegramServiceApi = testKnobs.telegramFake
-    ? new FakeTelegramService()
-    : new TelegramService()
-  telegram.onChange = (state) => {
-    const window = getWindow()
-    if (window && !window.isDestroyed()) {
-      window.webContents.send(IpcChannels.telegramAuthChanged, state)
-    }
-  }
-  void telegram.restore().catch((error) => {
-    reportFailure('telegram', error)
-    console.error('[wififusion] telegram restore', error)
-  })
+  if (telegram) registerTelegramHandlers(getWindow, telegram)
   const manager = new DownloadManager(getWindow, networks, telegram)
   // Waking from sleep, the networks may have changed without a poll in between to see it.
   powerMonitor.on('resume', () => {
@@ -356,6 +344,26 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): Down
   handle('checkForUpdates', () => checkForUpdates())
   handle('setAutoUpdate', (_event, on) => setAutoUpdate(on === true))
 
+  return manager
+}
+
+/** Telegram (Saved Messages): its sign-in state changes push to the window, and a stored session
+ * reconnects in the background at startup. */
+function registerTelegramHandlers(
+  getWindow: () => BrowserWindow | null,
+  telegram: TelegramServiceApi
+): void {
+  telegram.onChange = (state) => {
+    const window = getWindow()
+    if (window && !window.isDestroyed()) {
+      window.webContents.send(IpcChannels.telegramAuthChanged, state)
+    }
+  }
+  void telegram.restore().catch((error) => {
+    reportFailure('telegram', error)
+    console.error('[wififusion] telegram restore', error)
+  })
+
   handle('telegramState', () => telegram.authState())
   handle('telegramStartLogin', async (_event, credentials) => {
     await telegram.startLogin(credentials)
@@ -375,6 +383,4 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): Down
   handle('telegramListMedia', async (_event, offsetId, limit) => {
     return telegram.listMediaPage(offsetId, limit)
   })
-
-  return manager
 }

@@ -5,10 +5,17 @@ import { join } from 'node:path'
 // never ship the host's unused WebRTC native binary (rc.12 shipped a macOS binary on Windows).
 export default async function checkTorrentPackage(context) {
   const resources = context.packager.getResourcesDir(context.appOutDir)
-  const unused = listPackage(join(resources, 'app.asar')).filter((entry) =>
+  const entries = listPackage(join(resources, 'app.asar')).map((entry) =>
+    entry.replaceAll('\\', '/')
+  )
+  const unused = entries.filter((entry) =>
     /\/node_modules\/(node-datachannel|webrtc-polyfill)(\/|$)/.test(entry)
   )
   if (unused.length) {
     throw new Error(`Unused WebRTC dependencies in packaged app: ${unused.join(', ')}`)
+  }
+  // Telegram is off in normal builds, and one that has it bundles the package's code instead.
+  if (entries.some((entry) => entry.includes('/node_modules/telegram/'))) {
+    throw new Error('The telegram package is in the packaged app: keep it in devDependencies')
   }
 }

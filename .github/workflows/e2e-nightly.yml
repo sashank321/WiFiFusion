@@ -88,6 +88,15 @@ jobs:
           WIFIFUSION_E2E_RESULTS: results/repeated.json
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-repeated
 
+      # Normal builds leave Telegram out, so this makes its own. Last: it replaces out/.
+      - name: Telegram, switched on
+        if: ${{ !cancelled() }}
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24 -noreset" ' || '' }}npx playwright test e2e/telegram.spec.ts
+        env:
+          WIFIFUSION_TELEGRAM: '1'
+          WIFIFUSION_E2E_RESULTS: results/telegram.json
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-telegram
+
       - name: Upload results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

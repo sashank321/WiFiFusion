@@ -296,23 +296,25 @@ export function DownloadsScreen(): React.JSX.Element {
                 </InputGroup>
               </div>
               <ScheduleIndicator onClick={openSchedule} />
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => openTelegram()}
-                      aria-label="Telegram"
-                      className="px-2.5"
-                    >
-                      <Send className="size-3.5" />
-                      <span className="hidden lg:inline">Telegram</span>
-                    </Button>
-                  }
-                />
-                <TooltipContent>Telegram Saved Messages</TooltipContent>
-              </Tooltip>
+              {__WIFIFUSION_TELEGRAM__ && (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => openTelegram()}
+                        aria-label="Telegram"
+                        className="px-2.5"
+                      >
+                        <Send className="size-3.5" />
+                        <span className="hidden lg:inline">Telegram</span>
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>Telegram Saved Messages</TooltipContent>
+                </Tooltip>
+              )}
             </div>
           ) : (
             <div
