@@ -34,12 +34,13 @@ npm run build            # typecheck, then build into out/
 npm run lint
 npm run typecheck
 npm run format:check     # npm run format fixes what it reports
+npm run test:unit        # pure functions, a few seconds
 npm run test:e2e:smoke   # the end-to-end tests CI runs on a PR
 npm run test:e2e         # everything, including @disk and @chaos
-npx playwright test e2e/scheduler.spec.ts   # one file
+npx playwright test e2e/lifecycle.spec.ts   # one file
 ```
 
-Before opening a PR, run lint, typecheck, format check and the smoke tests. On Windows, if git checks files out with CRLF line endings, use `npx prettier --check --end-of-line auto <files>`.
+Before opening a PR, run lint, typecheck, unit tests, format check and the smoke tests. On Windows, if git checks files out with CRLF line endings, use `npx prettier --check --end-of-line auto <files>`.
 
 ## Where things are
 

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import {
   partEnd,
@@ -6,8 +6,8 @@ import {
   type AttemptView,
   type SchedulerPolicy,
   type SchedulerState
-} from '../src/main/download/scheduler'
-import type { HttpBlockState, HttpBlockStatus, HttpStreamStatus } from '../src/shared/types'
+} from '../../src/main/download/scheduler'
+import type { HttpBlockState, HttpBlockStatus, HttpStreamStatus } from '../../src/shared/types'
 
 // J. Who fetches what. Pure, so the races that decide it (which stream asked first, how far
 // along the holder is) are pinned down as inputs instead of left to timing.
@@ -66,7 +66,7 @@ const pick = (
   return work && `${work.kind}:${work.block.index}`
 }
 
-test.describe('scheduler: taking the next block', () => {
+describe('scheduler: taking the next block', () => {
   test('takes the first waiting block', () => {
     const blocks = [block(0, 'completed'), block(1, 'downloading'), block(2), block(3)]
     expect(pick(state({ blocks }), 9, 'a')).toBe('primary:2')
@@ -146,7 +146,7 @@ test.describe('scheduler: taking the next block', () => {
   })
 })
 
-test.describe('scheduler: racing a slow block', () => {
+describe('scheduler: racing a slow block', () => {
   // Block 0 is 1000 bytes with 200 done, held by stream 0 on network a at `speed`.
   const laggard = (
     speed: number,
@@ -398,7 +398,7 @@ test('no racing while the disk is behind, and racing resumes once it keeps up', 
   expect(pick(s, 1, 'b')).toBe('hedge:0')
 })
 
-test.describe('scheduler: splitting what is left', () => {
+describe('scheduler: splitting what is left', () => {
   // Parts of 1000-byte blocks, halved down to 100 bytes a side.
   const SPLIT: SchedulerPolicy = { ...POLICY, minSplitBytes: 100 }
   const part = (

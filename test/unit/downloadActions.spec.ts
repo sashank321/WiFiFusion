@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import type { DownloadState, FinishedDownload } from '../src/shared/types'
+import { describe, expect, test } from 'vitest'
+import type { DownloadState, FinishedDownload } from '../../src/shared/types'
 import {
   availableActions,
   failureAction,
@@ -10,7 +10,7 @@ import {
   splitToolbar,
   type ActionId,
   type DownloadItem
-} from '../src/renderer/src/utils/downloadActions'
+} from '../../src/renderer/src/utils/downloadActions'
 
 function download(
   patch: Partial<DownloadState> & { status: DownloadState['status'] }
@@ -37,7 +37,7 @@ function finished(patch: Partial<FinishedDownload> = {}): DownloadItem {
 const ids = (items: DownloadItem[]): ActionId[] =>
   availableActions(items).flatMap((group) => group.map((action) => action.id))
 
-test.describe('what each state offers', () => {
+describe('what each state offers', () => {
   test('downloading', () => {
     expect(ids([download({ status: 'downloading' })])).toEqual([
       'pause',
@@ -168,7 +168,7 @@ test.describe('what each state offers', () => {
   })
 })
 
-test.describe('several selected', () => {
+describe('several selected', () => {
   test('an action acts on just the ones it is valid for', () => {
     const items = [
       download({ id: 'a', status: 'downloading' }),
@@ -207,7 +207,7 @@ test.describe('several selected', () => {
   })
 })
 
-test.describe('the places that show them agree', () => {
+describe('the places that show them agree', () => {
   test('a row button, a screen header and the menu start from the same list', () => {
     const states = [
       download({ status: 'downloading' }),
@@ -244,7 +244,7 @@ test.describe('the places that show them agree', () => {
   })
 })
 
-test.describe('the selection toolbar', () => {
+describe('the selection toolbar', () => {
   const shown = (items: DownloadItem[]): { buttons: ActionId[]; more: ActionId[] } => {
     const { buttons, more } = splitToolbar(availableActions(items))
     return { buttons: buttons.map((a) => a.id), more: more.flat().map((a) => a.id) }

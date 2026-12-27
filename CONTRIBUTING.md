@@ -51,6 +51,7 @@ Keep WiFiAnalyzer running to test download capture. Rebuild and reload the exten
 npm run lint
 npm run typecheck
 npm run format:check
+npm run test:unit
 npm run test:e2e:smoke
 ```
 
@@ -58,7 +59,7 @@ If the format check flags something, `npm run format` fixes it.
 
 CI runs on every pull request to `main`, as three checks:
 
-- `ci`: lint, typecheck and format check.
+- `ci`: lint, typecheck, unit tests and format check.
 - `E2E (smoke)`: the smoke tests on Linux, then a Linux package build.
 - `Windows torrent engine`: the torrent engine, sparse file and adapter binding tests on Windows.
 
@@ -67,6 +68,15 @@ The full end-to-end suite runs nightly on Linux and Windows. `coursework/` and `
 In the PR description, say how you checked your change by hand (file size, type of server, kinds of connection). Link the evidence for each claim: a check run, a results table or a file diff. Leave out network names, IP addresses, phone identifiers and other private data.
 
 A claim that combining physical connections is faster needs at least a 15% gain over the best single connection in at least four of five paired runs. Report runs that were slower too.
+
+## Unit tests
+
+`test/unit/` checks pure functions with Vitest: no app, no build, no network. Every one runs on every pull request, so they carry no `@smoke` tag. A test that needs the running app, real sockets, external tools or a check on Windows as well as Linux belongs in `e2e/`.
+
+```bash
+npm run test:unit                               # all of them
+npx vitest test/unit/scheduler.spec.ts          # one file, again on every change
+```
 
 ## End-to-end tests
 

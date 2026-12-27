@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
 import { posix, win32 } from 'node:path'
 import {
   safeTorrentPaths,
   STRIPPED_FROM_NAMES,
   UnsafeTorrentError
-} from '../src/main/download/torrent/paths'
+} from '../../src/main/download/torrent/paths'
 
 // What a torrent can put in a path: anything, including what tries to climb out of the folder,
 // what Windows can't save, and names too long for any file system.
@@ -29,7 +29,7 @@ const torrentFiles = fc.array(
   { minLength: 1, maxLength: 5 }
 )
 
-test.describe('torrent paths', () => {
+describe('torrent paths', () => {
   for (const platform of ['darwin', 'linux', 'win32'] as const) {
     test(`on ${platform}, a path either stays inside the folder, saveable, or the torrent is refused`, () => {
       const path = platform === 'win32' ? win32 : posix

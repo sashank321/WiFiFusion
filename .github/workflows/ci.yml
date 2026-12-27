@@ -38,6 +38,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Pure functions only, so they need neither Electron's binary nor a build.
+      - name: Unit tests
+        run: npm run test:unit
+
       - name: Check formatting
         run: npm run format:check
 

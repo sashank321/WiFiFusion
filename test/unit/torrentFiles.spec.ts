@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
-import { chosenFiles, wantedPieces } from '../src/main/download/torrent/files'
+import { chosenFiles, wantedPieces } from '../../src/main/download/torrent/files'
 
-test.describe('choosing a torrent’s files', () => {
+describe('choosing a torrent’s files', () => {
   test('a piece is wanted exactly when a byte of a chosen file is in it', () => {
     fc.assert(
       fc.property(

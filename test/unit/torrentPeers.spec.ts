@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import fc from 'fast-check'
-import { bitfieldOf, creditPiece, pickNetwork } from '../src/main/download/torrent/peers'
+import { bitfieldOf, creditPiece, pickNetwork } from '../../src/main/download/torrent/peers'
 
-test.describe('torrent peers across networks', () => {
+describe('torrent peers across networks', () => {
   test('a new peer goes to the network with the fewest, the first on a tie', () => {
     expect(pickNetwork([])).toBeNull()
     expect(

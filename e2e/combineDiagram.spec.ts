@@ -3,7 +3,7 @@ import { BLOCK, expect, LAN_ADDRESS, test, type WiFiAnalyzerApp } from './fixtur
 
 // The downloading screen's combine diagram, through the real UI: each network's path drawn by
 // its share of the total, and the moment a network joins or drops out marked beside the total
-// speed. Its arithmetic is in combineFlow.spec.ts.
+// speed. Its arithmetic is in test/unit/combineFlow.spec.ts.
 
 const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 

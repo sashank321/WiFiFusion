@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { indexerError, parseNzb, type ParsedNzb } from '../src/main/download/nzb/nzbFile'
+import { describe, expect, test } from 'vitest'
+import { indexerError, parseNzb, type ParsedNzb } from '../../src/main/download/nzb/nzbFile'
 
 // An NZB comes from anywhere: a link, an indexer, a file dropped on the window. Reading one takes
 // time that grows with its size, never with the square of it, however it's made — and every NZB
@@ -43,7 +43,7 @@ const pathological: Record<string, string> = {
   'many files of one name': HEAD + file('same.bin').repeat(20_000) + '</nzb>'
 }
 
-test.describe('reading an NZB', () => {
+describe('reading an NZB', () => {
   for (const [name, xml] of Object.entries(pathological)) {
     test(`takes time in step with its size: ${name}`, () => {
       const { ms } = timed(xml)

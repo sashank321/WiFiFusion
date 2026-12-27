@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { describe, expect, test } from 'vitest'
 import {
   describeError,
   formatBytes,
@@ -6,12 +6,12 @@ import {
   formatPercent,
   formatSpeed,
   speedTicks
-} from '../src/renderer/src/utils/format'
+} from '../../src/renderer/src/utils/format'
 
 const GiB = 1024 ** 3
 const MiB = 1024 ** 2
 
-test.describe('formatting @smoke', () => {
+describe('formatting', () => {
   test('a percentage reads 100 only once every byte is in', () => {
     expect(formatPercent(10 * GiB - 5 * MiB, 10 * GiB)).toBe(99)
     expect(formatPercent(999, 1000)).toBe(99)

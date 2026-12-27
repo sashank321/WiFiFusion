@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { acceptedLink } from '../src/renderer/src/utils/format'
+import { expect, test } from 'vitest'
+import { acceptedLink } from '../../src/renderer/src/utils/format'
 
 test('pasted local download paths may use forward slashes or Explorer quotes', () => {
   expect(acceptedLink('C:/Downloads/a.torrent')).toBe('C:/Downloads/a.torrent')

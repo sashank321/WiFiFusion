@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from 'vitest'
 import {
   DEFAULT_DOWNLOAD_SCHEDULE,
   scheduleMessage,
   scheduleWindow,
   validSchedule
-} from '../src/shared/downloadSchedule'
-import type { DownloadSchedule } from '../src/shared/types'
+} from '../../src/shared/downloadSchedule'
+import type { DownloadSchedule } from '../../src/shared/types'
 
 const schedule: DownloadSchedule = { ...DEFAULT_DOWNLOAD_SCHEDULE, enabled: true }
 const at = (day: number, hour: number, minute = 0): number =>

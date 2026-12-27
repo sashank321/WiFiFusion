@@ -37,7 +37,8 @@ Run from the repository root:
 npm run typecheck
 npm run build
 npm run test:e2e -- e2e/bondingSpeed.spec.ts --workers=1
-npm run test:e2e -- e2e/scheduler.spec.ts e2e/quickDownload.spec.ts e2e/liveNetworks.spec.ts e2e/integrity.spec.ts --workers=1
+npm run test:unit
+npm run test:e2e -- e2e/quickDownload.spec.ts e2e/liveNetworks.spec.ts e2e/integrity.spec.ts --workers=1
 ```
 
 ## Combining home Wi-Fi with phone data (December 2026)

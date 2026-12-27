@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
-import { browserContextFrom, requestHeaders } from '../src/main/download/browserContext'
-import type { BrowserCookie } from '../src/shared/types'
+import { expect, test } from 'vitest'
+import { browserContextFrom, requestHeaders } from '../../src/main/download/browserContext'
+import type { BrowserCookie } from '../../src/shared/types'
 
 // Pure, so checked without the app.
 
@@ -32,7 +32,7 @@ test("a site's cookies never reach another site", () => {
   expect(sentTo('https://api.github.com/x', [github])).toBeUndefined()
 })
 
-test('a link with a username and password sends basic authorization @smoke', () => {
+test('a link with a username and password sends basic authorization', () => {
   const headers = requestHeaders(new URL('https://user:p%40ss@files.example.com/dl/a.zip'))
   expect(headers.Authorization).toBe(`Basic ${Buffer.from('user:p@ss').toString('base64')}`)
   // A token with no password is still basic auth, with an empty password.
@@ -42,7 +42,7 @@ test('a link with a username and password sends basic authorization @smoke', () 
   expect(requestHeaders(new URL('https://files.example.com/a.zip')).Authorization).toBeUndefined()
 })
 
-test('authorization stays on the host named in the link @smoke', () => {
+test('authorization stays on the host named in the link', () => {
   const start = new URL('https://user:secret@files.example/a')
   const token = `Basic ${Buffer.from('user:secret').toString('base64')}`
   // A relative redirect keeps the userinfo, so the same host still receives it.
