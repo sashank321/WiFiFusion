@@ -466,7 +466,8 @@ export class DownloadManager {
   constructor(
     private getWindow: () => BrowserWindow | null,
     private networks: NetworkMonitor,
-    private readonly telegram: TelegramServiceApi
+    /** null when this build leaves Telegram out (see telegram/index.ts). */
+    private readonly telegram: TelegramServiceApi | null
   ) {
     this.initialization = Promise.all([
       this.restorePersistedDownloads(),
@@ -768,6 +769,13 @@ export class DownloadManager {
     return runtime
   }
 
+  /** A download saved by a build that had Telegram stays in the list, and fails with this when
+   * resumed, keeping what it already has. */
+  private telegramService(): TelegramServiceApi {
+    if (!this.telegram) throw new Error('This version of WiFiFusion can’t download from Telegram.')
+    return this.telegram
+  }
+
   private newTelegramRuntime(
     state: TelegramDownloadState,
     requestPayload: StartTelegramDownloadRequest,
@@ -796,7 +804,7 @@ export class DownloadManager {
     const runtime: TelegramDownloadRuntime = Object.assign(target, this.runtimeFields(), {
       kind: 'telegram' as const,
       transfer: new TelegramTransfer(target, host, () =>
-        this.telegram.fileSource(requestPayload.messageId)
+        this.telegramService().fileSource(requestPayload.messageId)
       )
     })
     return runtime
@@ -1270,7 +1278,7 @@ export class DownloadManager {
     } else if (requestPayload.kind === 'telegram') {
       // The dialog's idea of the file was a hint; Telegram's answer is the truth (a photo's
       // size is 0: unknown until the download ends).
-      const info = await this.telegram.mediaInfo(requestPayload.messageId)
+      const info = await this.telegramService().mediaInfo(requestPayload.messageId)
       const totalBytes = info.totalBytes
       const blockSizeBytes = 1024 * 1024
       const blocks = planBlocks(totalBytes, blockSizeBytes)

@@ -3,6 +3,12 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// Telegram downloads are left out unless WIFIFUSION_TELEGRAM=1 is set when building. Off, the build
+// drops their code, and their packages are devDependencies, so a packaged app has neither.
+const telegramFlag = {
+  __WIFIFUSION_TELEGRAM__: JSON.stringify(process.env.WIFIFUSION_TELEGRAM === '1')
+}
+
 // Telegram API credentials bundled into release builds (see src/main/telegram/service.ts):
 // whoever cuts a release sets TELEGRAM_API_ID/HASH (CI secrets), so users sign in with just
 // their phone. Unset in dev builds — the app then asks for the user's own credentials.
@@ -22,6 +28,7 @@ export default defineConfig({
     },
     build: { sourcemap: 'hidden' },
     define: {
+      ...telegramFlag,
       ...telegramDefine,
       __WIFIFUSION_SENTRY_DSN__: JSON.stringify(process.env.SENTRY_DSN || '')
     }
@@ -36,6 +43,7 @@ export default defineConfig({
   },
   renderer: {
     build: { sourcemap: 'hidden' },
+    define: telegramFlag,
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),

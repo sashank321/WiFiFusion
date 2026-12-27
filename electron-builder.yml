@@ -5,13 +5,16 @@ copyright: Copyright © 2026 Anmol Kapil (Plexo). Modified version maintained by
 afterPack: scripts/check-torrent-package.mjs
 directories:
   buildResources: build
+# Only what the app needs, by name, plus its production dependencies. Listing what to leave out let
+# everything else in the folder ship: coursework (with its untracked measurements), tests and docs.
+# scripts/check-torrent-package.mjs checks the result.
 files:
+  - out/**
+  - resources/**
+  - package.json
+  - LICENSE
+  - NOTICE.md
   - '!**/*.map'
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   # koffi ships prebuilds for every OS; it's loaded on Linux (network/deviceBinding.ts) and on
   # Windows (download/sparseFile.ts).
   - '!node_modules/koffi/{src,vendor,doc}/**'
@@ -20,7 +23,6 @@ files:
   # the native WebRTC polyfill; don't ship unused host-platform binaries in cross-platform builds.
   - '!node_modules/node-datachannel/**'
   - '!node_modules/webrtc-polyfill/**'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
 win:

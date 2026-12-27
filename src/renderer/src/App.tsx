@@ -84,7 +84,7 @@ function AppDialogs(): React.JSX.Element {
   return (
     <>
       <NewDownloadDialog />
-      <TelegramDialog />
+      {__WIFIFUSION_TELEGRAM__ && <TelegramDialog />}
       <NetworkBindingDialog />
       <SettingsModal />
     </>

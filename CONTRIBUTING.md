@@ -97,6 +97,16 @@ WIFIFUSION_CHAOS_SEED=<seed> npx playwright test e2e/chaos.spec.ts  # replay a c
 
 Tests build the app first; set `WIFIFUSION_E2E_SKIP_BUILD=1` when `out/` is already fresh. Known bugs are written as `test.fail(...)` — when a fix lands, Playwright reports the test as unexpectedly passing, and the marker comes off. Retries are deliberately off: a download test that passes only on a retry has found a race.
 
+### Telegram
+
+Normal builds leave Telegram downloads out: no button, no sign-in, and neither their code nor their packages. The code is still here. To build, run or test with it, set `WIFIFUSION_TELEGRAM=1`:
+
+```bash
+WIFIFUSION_TELEGRAM=1 npx playwright test e2e/telegram.spec.ts
+```
+
+The nightly run does this too. Before shipping a build that has it, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
+
 ## Making changes
 
 - Keep PRs focused — one fix or feature per PR is easier to review than a bundle of unrelated changes.

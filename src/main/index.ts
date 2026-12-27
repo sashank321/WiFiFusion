@@ -12,6 +12,7 @@ import {
 import { join } from 'path'
 import icon from '../../resources/icon-dark.png?asset'
 import { registerIpcHandlers } from './ipc/handlers'
+import { createTelegram } from './telegram'
 import { keepsRunningForBrowser, startBridge } from './browserBridge'
 import { acceptedLink, bringForward, linkFromArgs, offerLink } from './openLinks'
 import {
@@ -249,7 +250,7 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  downloadManager = registerIpcHandlers(() => mainWindow)
+  downloadManager = registerIpcHandlers(() => mainWindow, await createTelegram())
   void startBridge({
     manager: downloadManager,
     offer: (link) => offerLink(link, ensureWindow())

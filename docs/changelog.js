@@ -15,6 +15,11 @@
       items: [
         {
           kind: 'improved',
+          title: 'Telegram downloads switched off',
+          text: 'WiFiFusion now concentrates on combining your connections, so it no longer signs in to Telegram. An unfinished Telegram download stays in the list but can’t continue.'
+        },
+        {
+          kind: 'improved',
           title: 'WiFiFusion desktop branding',
           text: 'The new name and signal icon appear throughout the desktop app and installers. First-run setup brings the crash-report preference into a single screen.'
         },
