@@ -39,6 +39,8 @@ Start a new session when important settings change. Store exact commands and add
 | `radio_type` | Reported radio standard, when available |
 | `raw_output_file` | Project-relative path to retained command output |
 
+`netsh` prints a list saved by Windows, which can shrink to only the connected network. The logger therefore asks Windows for a new scan first, and the scan event says `fresh scan requested`, `fresh scan refused` or `saved list only`. Use only `fresh scan requested` rows for channel advice.
+
 A failed or empty scan produces an event, not a fictitious AP row. The logger must preserve enough event information to distinguish an empty observation from a command/parser failure.
 
 ## `measurements.csv`: one row per throughput invocation

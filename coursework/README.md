@@ -10,7 +10,7 @@ WiFiAnalyzer will combine timestamped Wi-Fi observations, local TCP throughput m
 
 The [single-radio Linux experiment](dual_wifi/README.md) has passed two simulated Wi-Fi association and transfer tests. The physical Intel AX211 still requires a native Linux test. This experiment runs separately from the Windows downloader.
 
-The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The original Wi-Fi collector, iperf3 measurement automation, model, channel advisor, and Packet Tracer topology are later work.
+The Phase 1 download engine, controlled file server, and telemetry inspector are available. Physical two-radio validation needs two connected Wi-Fi adapters. The Wi-Fi logger is ready. The iperf3 measurement automation, model, channel advisor, and Packet Tracer topology are later work.
 
 Review decks are in `presentations/`, with their preparation assets under `presentations/source/`. Test runs and lab caches are in `work/`.
 
@@ -19,7 +19,7 @@ Review decks are in `presentations/`, with their preparation assets under `prese
 | Component | Planned behavior | Status |
 | --- | --- | --- |
 | FDBT downloader | Download ranges of one file over separate Windows adapters with per-path telemetry | Implemented, hardware demo pending |
-| Wi-Fi logger | Python in WSL calls Windows `netsh.exe`, saving observations every 60 seconds | Planned |
+| Wi-Fi logger | Python on Windows or WSL calls `netsh.exe`, saving observations every 60 seconds | Implemented: `scripts/wifi_logger.py` |
 | Throughput measurement | Repeat `iperf3` TCP tests against a wired LAN server at several distances | Planned |
 | Prediction | Linear regression from connected signal percentage to throughput; compare with a mean baseline | Planned |
 | Channel advisor | Rank 2.4 GHz, 20 MHz candidate channels 1, 6, and 11 using nearby AP overlap | Planned |
@@ -31,7 +31,7 @@ Signal percentage, connected Rx/Tx link rates, and measured TCP throughput are d
 
 1. Follow [SETUP.md](docs/SETUP.md) to prepare WSL, Python, and iperf3.
 2. Confirm that Windows Wi-Fi observations are accessible and that the client can reach a wired test server.
-3. Build the logger first, using the headers in `data/templates/` and the [data dictionary](docs/DATA_DICTIONARY.md).
+3. Try the logger with `python scripts/wifi_logger.py --scans 3 --interval 15`. It saves to `data/raw/`; columns are explained in the [data dictionary](docs/DATA_DICTIONARY.md).
 4. Collect a small pilot before building the model. Follow the [experiment protocol](docs/EXPERIMENT_PROTOCOL.md).
 5. Work through [ROADMAP.md](docs/ROADMAP.md); each stage has an acceptance check.
 
@@ -46,7 +46,7 @@ The checker reports available tools without installing software or starting netw
 For the planned WSL development environment, after installing the prerequisites:
 
 ```bash
-cd "/mnt/d/College/Second Year/Second year 2nd sem/cnn/coursework"
+cd coursework   # from the repository root
 python3 -m venv .venv-wsl
 source .venv-wsl/bin/activate
 python -m pip install -r requirements.txt
@@ -67,6 +67,8 @@ coursework/
     DATA_DICTIONARY.md     Fields, units, joins, and missing-value rules
   scripts/
     check_setup.ps1        Windows prerequisite check
+    wifi_logger.py         Records nearby access points and the current connection
+  tests/                   Run with: python -m unittest discover -s tests
   downloader/              FDBT client, controlled server, and telemetry inspector
   data/
     templates/             Header-only CSV templates; no fabricated results
@@ -81,7 +83,7 @@ coursework/
   work/                    Lab caches, benchmark JSON and past runs; ignored by Git
 ```
 
-`wifi_logger.py`, throughput processing, model training, and recommendation code are planned additions. Empty directories are intentional; they do not represent completed features.
+Throughput processing, model training, and recommendation code are planned additions. Empty directories are intentional; they do not represent completed features.
 
 ## Measurement and evaluation plan
 

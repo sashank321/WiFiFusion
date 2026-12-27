@@ -13,6 +13,8 @@ Build the smallest working measurement path first. A dashboard can follow after 
 
 ## Stage 1: Build `wifi_logger.py`
 
+**Done on 26 December 2026.** Three scheduled scans on the project laptop each recorded 7 access points, and every value matched the retained raw output. The tests cover multiple access points, blank names, disconnected state, access denied and another display language.
+
 - Invoke `netsh.exe wlan show networks mode=bssid` and `netsh.exe wlan show interfaces` from Python with timeouts and explicit return-code checks.
 - Preserve raw output locally; handle encoding and the actual device's output language.
 - Parse AP observations separately from the connected-interface reading. Normalize BSSID formatting; deduplicate a scan by interface and BSSID.
