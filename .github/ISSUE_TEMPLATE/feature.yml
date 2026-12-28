@@ -36,7 +36,6 @@ body:
       options:
         - Using several networks together
         - Downloading files (links, speed, resume)
-        - Browser extension
         - Installing and updating
         - The app's screens and settings
         - A new kind of download (FTP, video sites, …)

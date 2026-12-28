@@ -47,5 +47,5 @@ Before opening a PR, run lint, typecheck, unit tests, format check and the smoke
 - `src/main/download/`, `src/main/network/`: the download engine and adapter handling. Resume, retry and stall logic guards against corrupt files, so explain the reasoning behind any change.
 - `src/preload/`, `src/shared/`, `src/renderer/src/`: the bridge, shared types and the interface.
 - `e2e/`: Playwright tests that drive the built app. Retries are off on purpose; do not hide a flaky test with one.
-- `extension/`: the browser extension. `docs/`: the landing page and changelog.
+- `extension/`: the browser extension, parked. `docs/`: the landing page and changelog.
 - `coursework/`: outside the app's lint, typecheck, format and tests, so a green check says nothing about it. Test it separately and say how.

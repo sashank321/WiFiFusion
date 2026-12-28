@@ -42,7 +42,7 @@ let extensionUsed = false
 /** Once an extension has connected, closing the window keeps WiFiFusion in the tray, where the
  * browser can still reach it. */
 export function keepsRunningForBrowser(): boolean {
-  return listeningOn !== null && extensionUsed
+  return __WIFIFUSION_EXTENSION__ && listeningOn !== null && extensionUsed
 }
 
 export async function startBridge(bridgeHost: BridgeHost): Promise<void> {

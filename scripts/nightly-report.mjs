@@ -7,7 +7,10 @@ import { join } from 'node:path'
 
 const PARTS = [
   ['suite', 'Full suite'],
-  ['left-out', 'Torrents, Usenet and Telegram, which normal builds leave out'],
+  [
+    'left-out',
+    'Torrents, Usenet, Telegram and the extension bridge, which normal builds leave out'
+  ],
   ['chaos', 'Random sequences (reported only)'],
   ['repeated', 'Repeated tests (reported only)']
 ]

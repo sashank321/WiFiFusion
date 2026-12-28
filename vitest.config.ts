@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   // Everything on, so what normal builds leave out stays tested too.
   define: {
+    __WIFIFUSION_EXTENSION__: 'true',
     __WIFIFUSION_TORRENTS__: 'true',
     __WIFIFUSION_TELEGRAM__: 'true',
     __WIFIFUSION_USENET__: 'true'

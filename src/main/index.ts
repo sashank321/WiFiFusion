@@ -251,16 +251,18 @@ app.whenReady().then(async () => {
   })
 
   downloadManager = registerIpcHandlers(() => mainWindow, await createTelegram())
-  void startBridge({
-    manager: downloadManager,
-    offer: (link) => offerLink(link, ensureWindow())
-  }).catch((error) => {
-    reportFailure('bridge', error)
-    console.error('[wififusion] browser bridge failed to start', error)
-  })
-  // Unlike magnet:, wififusion:// is WiFiFusion's own, so registering it takes nothing from another app. A
-  // development build has no fixed path to register.
-  if (app.isPackaged) app.setAsDefaultProtocolClient('wififusion')
+  if (__WIFIFUSION_EXTENSION__) {
+    void startBridge({
+      manager: downloadManager,
+      offer: (link) => offerLink(link, ensureWindow())
+    }).catch((error) => {
+      reportFailure('bridge', error)
+      console.error('[wififusion] browser bridge failed to start', error)
+    })
+    // How the extension starts WiFiFusion. Unlike magnet:, wififusion:// is WiFiFusion's own, so
+    // registering it takes nothing from another app. A development build has no fixed path to register.
+    if (app.isPackaged) app.setAsDefaultProtocolClient('wififusion')
+  }
 
   nativeTheme.on('updated', () => {
     mainWindow?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#ffffff')

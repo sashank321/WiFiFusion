@@ -66,7 +66,8 @@ export function FixLinkDialog({
                 `Paste a new link for ${download.fileName}${download.totalBytes > 0 ? ` (${formatBytes(download.totalBytes)})` : ''}. Skips byte-matching against disk, re-downloads the last 4 chunks to guard against corruption, and resumes. Only use this if you are sure it points to the exact same file.`
               : download &&
                 `Paste a new link to the same file: ${download.fileName}${download.totalBytes > 0 ? ` (${formatBytes(download.totalBytes)})` : ''}. WiFiFusion resumes from where the download stopped.`}
-            {!force &&
+            {__WIFIFUSION_EXTENSION__ &&
+              !force &&
               download?.kind === 'http' &&
               download.fromBrowser &&
               ` Or download it again in ${download.fromBrowser} and choose Resume it.`}
