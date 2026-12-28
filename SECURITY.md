@@ -30,20 +30,22 @@ Security fixes go to the `main` branch and the latest release, once there is one
 
 ## The local browser bridge
 
-The app listens on `127.0.0.1` so that the browser extension can hand it a download. Other computers can't reach it.
+The browser extension is parked, and **normal builds don't listen for it at all**. This section is about builds made with `WIFIFUSION_EXTENSION=1`.
+
+Those listen on `127.0.0.1` so that the extension can hand the app a download. Other computers can't reach it.
 
 - **Web pages are kept out.** A request must name `127.0.0.1` or `localhost` as its host, which stops DNS rebinding. If it says where it comes from, that must be a browser extension. Requests that change something must be JSON, which a page can't send without a permission it never gets.
 - **Nothing starts by itself.** A handed-over link only opens the New download window. The user still has to start it.
 - **Accepted risk: there is no pairing.** Any extension in the user's browser, and any program already running on the computer, can offer a link this way and see the app's version. Such a program could already do more than that by itself.
 
-The checks are in `src/main/browserBridge.ts`.
+The checks are in `src/main/browserBridge.ts`, and `e2e/browserBridge.spec.ts` tests them.
 
 ## Scope
 
 In scope:
 
 - the WiFiFusion app for macOS, Windows, and Linux, including its download and update code
-- the browser extension in `extension/`
+- the browser extension in `extension/`, although it is not published
 - the release workflows and build setup in this repository
 
 Out of scope:

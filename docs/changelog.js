@@ -15,6 +15,11 @@
       items: [
         {
           kind: 'improved',
+          title: 'No more listening for the browser',
+          text: 'The browser extension is on hold until the desktop app is released. WiFiFusion no longer opens a local port for it, or stays in the tray waiting for the browser.'
+        },
+        {
+          kind: 'improved',
           title: 'Torrent, Usenet and Telegram downloads switched off',
           text: 'WiFiFusion now concentrates on combining your connections for ordinary downloads. Unfinished torrent, Usenet and Telegram downloads stay in the list but can’t continue, and a link to a `.torrent` or NZB downloads it as a plain file.'
         },

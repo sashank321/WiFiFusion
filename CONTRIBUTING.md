@@ -25,9 +25,12 @@ Local builds are unsigned unless signing credentials are configured.
 
 ## Browser extension
 
-Build both browser variants:
+The extension is parked until the desktop app ships. It has never been published, and normal builds of the app don't listen for it. Before it returns, its privacy page must explain why it needs access to every website and to cookies.
+
+To work on it, run the app with its bridge switched on, and build both browser variants:
 
 ```bash
+WIFIFUSION_EXTENSION=1 npm run dev
 npm run build:extension
 ```
 
@@ -109,7 +112,7 @@ WIFIFUSION_USENET=1 npx playwright test e2e/nzb.spec.ts
 
 The nightly run does this too, with all three on. `Windows torrent engine` checks the torrent packages on every pull request.
 
-These switches are for development. To ship a build with torrents, move `webtorrent`, `bittorrent-peerid` and `fs-chunk-store` back to `dependencies` and update `scripts/check-torrent-package.mjs`. For "Open with", torrents and Usenet need their links and file types back in `electron-builder.yml`. Before shipping any of the three, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
+These switches are for development. To ship a build with torrents, move `webtorrent`, `bittorrent-peerid` and `fs-chunk-store` back to `dependencies` and update `scripts/check-torrent-package.mjs`. Torrents and Usenet need their links and file types back in `electron-builder.yml` for "Open with", and the extension needs the `wififusion` link type there to start the app on macOS and Linux. Before shipping any of the three, check `npm audit` without `--omit=dev`: its packages have known security problems and are bundled into that build.
 
 ## Making changes
 

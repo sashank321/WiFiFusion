@@ -3,10 +3,12 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Torrent, Usenet and Telegram downloads are left out unless WIFIFUSION_TORRENTS=1,
-// WIFIFUSION_USENET=1 or WIFIFUSION_TELEGRAM=1 is set when building. Off, the build drops their code.
+// Torrent, Usenet and Telegram downloads and the browser extension's bridge are left out unless
+// WIFIFUSION_TORRENTS=1, WIFIFUSION_USENET=1, WIFIFUSION_TELEGRAM=1 or WIFIFUSION_EXTENSION=1 is set
+// when building. Off, the build drops their code.
 // Their packages are devDependencies, so a packaged app doesn't have those either.
 const buildFlags = {
+  __WIFIFUSION_EXTENSION__: JSON.stringify(process.env.WIFIFUSION_EXTENSION === '1'),
   __WIFIFUSION_TORRENTS__: JSON.stringify(process.env.WIFIFUSION_TORRENTS === '1'),
   __WIFIFUSION_TELEGRAM__: JSON.stringify(process.env.WIFIFUSION_TELEGRAM === '1'),
   __WIFIFUSION_USENET__: JSON.stringify(process.env.WIFIFUSION_USENET === '1')

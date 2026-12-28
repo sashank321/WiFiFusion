@@ -53,10 +53,6 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     - NSDownloadsFolderUsageDescription: WiFiFusion saves downloaded files to your Downloads folder.
-    # wififusion:// is WiFiFusion's own scheme, so registering it takes nothing from another app.
-    - CFBundleURLTypes:
-        - CFBundleURLName: WiFiFusion
-          CFBundleURLSchemes: [wififusion]
   # Signed when CSC_LINK/CSC_KEY_PASSWORD are set, and then notarized when APPLE_API_KEY,
   # APPLE_API_KEY_ID and APPLE_API_ISSUER are (see .github/workflows/release.yml). An unsigned
   # build still works, but can't update itself: macOS only installs signed updates.
@@ -80,7 +76,6 @@ linux:
   artifactName: ${name}-${version}-${arch}.${ext}
   maintainer: electronjs.org
   category: Utility
-  mimeTypes: [x-scheme-handler/wififusion]
 appImage:
   artifactName: ${name}-${version}-${arch}.${ext}
 deb:
